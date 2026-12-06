@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1523">
-<title>魔方陣バトル｜公開テスト版 Ver.0.9.3</title>
+<title>魔方陣バトル｜Ver.1.0</title>
 <style>
 :root{--bg:#0c1523;--panel:#172439;--panel2:#1b2d43;--edge:#354a63;--ink:#f3f5fa;--muted:#a7b7ca;--gold:#f7c875;--cyan:#6ed8d8;--red:#fe8290;--green:#7bdbac;--round:16px}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#253c58 0%,#0c1523 56%) fixed;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.45}
@@ -135,15 +135,391 @@ body.in-game .goal-spot{margin-top:3px;margin-bottom:8px}
 .hp-input{font-size:20px;font-weight:900;width:100%;min-width:0;border:1px solid #809eb3;border-radius:7px;background:#0f1c2c;color:#fff0c8;text-align:center;padding:6px 1px;font-variant-numeric:tabular-nums}
 .hp-input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 @media (max-width:350px){.hp-input-grid{gap:5px}.hp-input-group{padding:8px 3px;font-size:10px}.hp-input{font-size:18px}}
+
+/* Ver.0.9.6: wider PC workspace; preserve original phone layout. */
+@media (min-width: 850px) {
+  .wrap { width:min(96vw,1120px); padding:20px 22px 110px; }
+  .intro { max-width:700px; margin:0 auto; }
+  body.in-game .wrap { width:min(96vw,1120px); padding:18px 16px 108px; }
+  body.in-game .battle {display:grid; grid-template-columns:minmax(290px,.85fr) minmax(380px,1.15fr); grid-template-areas:
+    "target board" "clock board" "timer board" "handhead board" "hand board"
+    "goal diag" "tip tip" "combo combo" "linelist linelist";
+    gap:7px 24px; padding:18px 22px 15px;align-items:start;}
+  body.in-game .target {grid-area:target;align-self:center}
+  body.in-game .clock {grid-area:clock}
+  body.in-game .timer-track {grid-area:timer; width:100%;margin:0}
+  body.in-game .hand-head {grid-area:handhead;align-self:end;margin-top:14px}
+  body.in-game .hand {grid-area:hand;align-self:start; gap:5px;}
+  body.in-game .goal-spot {grid-area:goal; width:100%; margin:8px 0;}
+  body.in-game .board-with-sums {grid-area:board;width:min(100%,530px);gap:9px;grid-template-columns:minmax(0,1fr) 67px;justify-self:center}
+  body.in-game .board {gap:9px}
+  body.in-game .board .slot {aspect-ratio:1.05}
+  body.in-game .row-sums, body.in-game .column-sums {gap:9px}
+  body.in-game .board .card-icon {font-size:26px}
+  body.in-game .board .card-num {font-size:31px}
+  body.in-game .board .card-kind {font-size:11px}
+  body.in-game .hand-card {aspect-ratio:.68}
+  body.in-game .hand-card .card-icon {font-size:24px}
+  body.in-game .hand-card .card-num {font-size:26px}
+  body.in-game .hand-card .card-kind {font-size:10px}
+  body.in-game .sum-box {min-height:42px}
+  body.in-game .sum-box .sum-value {font-size:21px}
+  body.in-game .diag-sums {grid-area:diag;width:min(100%,530px);margin:0;justify-self:center;align-self:center}
+  body.in-game .tip {grid-area:tip;margin:4px 0;text-align:center}
+  body.in-game .combo {grid-area:combo; margin:2px 0}
+  body.in-game .linelist {grid-area:linelist}
+  body.in-game .hud {padding:12px 18px; margin-bottom:12px}
+  body.in-game .hud .f-name {font-size:19px}
+  body.in-game .hud .enemy-art {font-size:50px}
+  body.in-game .details {font-size:12px}
+  .action-inner {max-width:700px}
+}
+/* Both mouse and finger can drag cards; tapping remains available. */
+.hand-card,.slot.placed:not(.fixed) {touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.hand-card:active,.slot.placed:not(.fixed):active {cursor:grabbing}
+.slot.drag-target {outline:3px solid #f7d58c;outline-offset:-3px;background:#435a65!important;box-shadow:0 0 17px #f7d58c80;}
+.hand.drag-target {outline:2px dashed #f7d58c;border-radius:12px;}
+.drag-ghost {position:fixed;z-index:100;pointer-events:none;opacity:.9;transform:scale(1.07) rotate(-2deg);box-shadow:0 12px 28px #0009;border-radius:10px;overflow:hidden;}
+.drag-ghost .card {width:100%;height:100%}
+body.dragging-cards {cursor:grabbing;user-select:none;-webkit-user-select:none;}
+
+/* Ver.0.9.8: compact desktop layout, smaller start screen and manual quit. */
+.game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.game-toolbar-label{font-size:12px;font-weight:900;color:#a9d3e4}
+.quit-game{padding:5px 11px;border:1px solid #7995ab;border-radius:8px;background:#25374b;color:#eff6ff;font-size:12px;font-weight:800}
+.quit-game:hover{background:#37536d}
+@media(min-width:850px){
+  body:not(.in-game) .wrap{width:min(96vw,980px);padding:10px 18px 20px}
+  body:not(.in-game) .top{padding:0 0 8px}
+  body:not(.in-game) .top h1{font-size:28px;margin:3px 0}
+  body:not(.in-game) .intro{max-width:950px;padding:13px 25px 15px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;text-align:left;align-items:start}
+  body:not(.in-game) .intro-hero{grid-column:1;grid-row:1;font-size:33px;text-align:center;line-height:1.1}
+  body:not(.in-game) .intro h2{grid-column:1;grid-row:2;text-align:center;font-size:17px;margin:4px 0}
+  body:not(.in-game) .intro>p:first-of-type{grid-column:1;grid-row:3;font-size:12px;line-height:1.4;margin:4px 0}
+  body:not(.in-game) .intro .summary{grid-column:1;grid-row:4;margin:4px 0;padding:10px;font-size:11px;line-height:1.55}
+  body:not(.in-game) .intro>.mode-title{grid-column:1;grid-row:5;margin:8px 0 5px}
+  body:not(.in-game) .intro .mode-grid{grid-column:1;grid-row:6;gap:6px;margin:0}
+  body:not(.in-game) .intro .mode-btn{padding:8px}
+  body:not(.in-game) .intro .mode-name{font-size:13px}
+  body:not(.in-game) .intro .mode-desc{font-size:10px}
+  body:not(.in-game) .intro .hp-settings{grid-column:2;grid-row:1 / span 5;margin:0;padding:12px}
+  body:not(.in-game) .intro .hp-input-grid{margin:7px 0;gap:6px}
+  body:not(.in-game) .intro .hp-input-group{padding:7px 5px;gap:3px}
+  body:not(.in-game) .intro .hp-input{font-size:19px;padding:4px 1px}
+  body:not(.in-game) .intro .music-controls{grid-column:2;grid-row:6;justify-content:center;align-self:end;margin:0;padding:4px;min-height:32px}
+  body:not(.in-game) .intro #start{grid-column:2;grid-row:7;margin-top:8px;padding:9px}
+  body:not(.in-game) .intro>.small-note{grid-column:1 / -1;grid-row:8;margin:6px 0 0}
+  body.in-game .wrap{width:min(96vw,1040px);padding:7px 10px 78px}
+  body.in-game .hud{padding:7px 12px;margin-bottom:6px}
+  body.in-game .hud .f-name{font-size:15px;margin:0 0 3px}
+  body.in-game .hud .enemy-art{font-size:32px}
+  body.in-game .hud .details{margin-top:5px;padding-top:4px;font-size:10px}
+  body.in-game .hud .hpbar{height:6px}
+  body.in-game .game-music{min-height:23px}
+  body.in-game .battle{grid-template-columns:minmax(310px,.95fr) minmax(350px,1.05fr);grid-template-areas:
+    "target board" "clock board" "timer board" "handhead board" "hand board"
+    "goal diag" "combo combo" "tip tip" "linelist linelist";
+    column-gap:18px;row-gap:4px;padding:9px 15px 8px}
+  body.in-game .target{align-self:start;margin:0}
+  body.in-game .clock{margin:0}
+  body.in-game .clock-value{font-size:20px}
+  body.in-game .hand-head{margin-top:3px}
+  body.in-game .hand{max-width:390px;min-height:0;gap:3px}
+  body.in-game .hand-card{aspect-ratio:.87;padding:1px}
+  body.in-game .hand-card .card-icon{font-size:17px}
+  body.in-game .hand-card .card-num{font-size:20px}
+  body.in-game .hand-card .card-kind{font-size:8px}
+  body.in-game .goal-spot{margin:3px 0;padding:5px 7px;gap:7px}
+  body.in-game .goal-spot .goal-number{font-size:27px}
+  body.in-game .board-with-sums{width:min(100%,360px);grid-template-columns:minmax(0,1fr) 53px;gap:5px}
+  body.in-game .board,body.in-game .row-sums,body.in-game .column-sums{gap:5px}
+  body.in-game .board .slot{aspect-ratio:1.09;padding:2px}
+  body.in-game .board .card-icon{font-size:20px}
+  body.in-game .board .card-num{font-size:24px}
+  body.in-game .board .card-kind{font-size:8px}
+  body.in-game .sum-box{min-height:28px;padding:2px}
+  body.in-game .sum-box .sum-value{font-size:16px}
+  body.in-game .sum-box .sum-label,body.in-game .sum-box .sum-state{font-size:8px}
+  body.in-game .diag-sums{width:min(100%,360px);margin:0;align-self:start;gap:5px}
+  body.in-game .diag-sums .sum-box{min-height:31px;padding:2px}
+  body.in-game .combo{padding:5px 10px;margin:0}
+  body.in-game .combo strong{font-size:17px}
+  body.in-game .tip{margin:0;min-height:10px}
+  body.in-game .linelist{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0}
+  body.in-game .line-chip{padding:3px 2px;font-size:9px}
+  body.in-game .footer{margin-top:4px}
+  .battle-actions{padding:5px 12px}
+  .action-inner{max-width:650px}
+  .action-inner .main-btn{padding:8px}
+}
+@media(min-width:850px) and (max-height:700px){
+  body.in-game .board-with-sums{width:min(100%,310px)}
+  body.in-game .diag-sums{width:min(100%,310px)}
+  body.in-game .hand-card{aspect-ratio:1.05}
+  body.in-game .goal-spot{padding:3px 5px}
+}
+
+/* Ver.0.9.8: desktop height-aware, no scroll on ordinary laptop displays.
+   Layout rules are isolated to desktop; touch portrait remains unchanged. */
+@media (min-width:850px) {
+  body.in-game .wrap {width:min(97vw,1120px);padding:3px 10px 62px}
+  body.in-game .game-toolbar{margin:0 0 2px;min-height:24px}
+  body.in-game .stagebar{margin-bottom:2px}
+  body.in-game .stagepill{padding:2px 1px;font-size:9px}
+  body.in-game .game-music{min-height:20px;padding:0 3px 1px}
+  body.in-game .hud{padding:5px 11px;margin-bottom:4px}
+  body.in-game .hud .f-title{font-size:9px}
+  body.in-game .hud .f-name{font-size:14px;margin:0 0 2px}
+  body.in-game .hud .enemy-art{font-size:29px}
+  body.in-game .hud .details{margin-top:3px;padding-top:3px}
+  body.in-game .hud .hpbar{height:5px}
+  body.in-game .battle{
+    grid-template-columns:minmax(295px,1fr) minmax(320px,1fr);
+    grid-template-areas:
+      "target board"
+      "clock board"
+      "timer board"
+      "handhead board"
+      "hand board"
+      "goal diag"
+      "combo diag"
+      "linelist diag"
+      "tip diag";
+    column-gap:16px;row-gap:3px;padding:7px 12px;
+    align-items:start;
+  }
+  body.in-game .board-with-sums{
+    width:min(100%,clamp(245px,calc((100dvh - 250px) * .87),335px));
+    grid-template-columns:minmax(0,1fr) 47px;gap:4px;
+    justify-self:center;
+  }
+  body.in-game .board,body.in-game .row-sums,body.in-game .column-sums{gap:4px}
+  body.in-game .board .slot{aspect-ratio:1.12;padding:1px}
+  body.in-game .board .card-icon{font-size:17px}
+  body.in-game .board .card-num{font-size:21px}
+  body.in-game .board .card-kind{font-size:8px}
+  body.in-game .sum-box{min-height:25px;padding:1px}
+  body.in-game .sum-box .sum-value{font-size:14px}
+  body.in-game .sum-box .sum-label,body.in-game .sum-box .sum-state{font-size:8px}
+  body.in-game .diag-sums{width:min(100%,clamp(245px,calc((100dvh - 250px) * .87),335px));gap:4px;margin:0;justify-self:center}
+  body.in-game .diag-sums .sum-box{min-height:27px;padding:2px}
+  body.in-game .hand-head{margin-top:0}
+  body.in-game .hand{max-width:360px;gap:4px;margin:0}
+  body.in-game .hand-card{aspect-ratio:1.16;padding:1px}
+  body.in-game .hand-card .card-icon{font-size:16px}
+  body.in-game .hand-card .card-num{font-size:19px}
+  body.in-game .hand-card .card-kind{font-size:8px}
+  body.in-game .timer-track{margin:0}
+  body.in-game .clock-value{font-size:19px}
+  body.in-game .goal-spot{padding:4px 6px;margin:1px 0}
+  body.in-game .goal-spot .goal-number{font-size:24px}
+  body.in-game .combo{padding:4px 8px;margin:0}
+  body.in-game .combo strong{font-size:16px}
+  body.in-game .linelist{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0}
+  body.in-game .line-chip{padding:2px;font-size:9px}
+  body.in-game .tip{text-align:left;margin:0;min-height:0}
+  body.in-game .footer{display:none}
+  .battle-actions{padding:3px 12px calc(4px + env(safe-area-inset-bottom))}
+  .action-inner .main-btn{padding:6px}
+}
+@media(min-width:850px) and (max-height:650px){
+  body.in-game .board-with-sums,body.in-game .diag-sums{width:min(100%,clamp(225px,calc((100dvh - 250px) * .82),305px))}
+  body.in-game .hud .enemy-art{font-size:25px}
+  body.in-game .goal-spot .goal-explainer{font-size:8px}
+}
+
+/* Ver.0.9.15: PC layout prioritises the playable puzzle.
+   Stage and HP info become a compact information strip BELOW the puzzle.
+   The original mobile arrangement and all gameplay behaviour stay intact. */
+@media (min-width:850px) {
+ body.in-game #game{display:flex;flex-direction:column;gap:3px}
+ body.in-game #game>.game-toolbar{order:0}
+ body.in-game #game>.battle{order:1}
+ body.in-game #game>.desktop-status{order:2}
+ body.in-game #game>.footer{order:3}
+ body.in-game #game>.battle-actions{order:4}
+ body.in-game .desktop-status{
+    display:grid;
+    grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+    grid-template-areas:"hud stage" "hud music";
+    gap:3px 10px;
+    margin:2px 0 0;
+    padding:4px 8px;
+    background:#101e30;
+    border:1px solid #344b65;
+    border-radius:9px;
+    align-items:center;
+ }
+ body.in-game .desktop-status .hud{
+    grid-area:hud;
+    padding:3px 7px;
+    margin:0;
+    background:none;
+    border:0;
+    box-shadow:none;
+ }
+ body.in-game .desktop-status .stagebar{grid-area:stage;margin:0;gap:4px}
+ body.in-game .desktop-status .stagepill{padding:2px 1px;font-size:9px}
+ body.in-game .desktop-status .game-music{grid-area:music;justify-content:flex-end;min-height:18px}
+ body.in-game .desktop-status .hud .f-name{font-size:12px;margin:0}
+ body.in-game .desktop-status .hud .f-title{font-size:8px}
+ body.in-game .desktop-status .hud .enemy-art{font-size:22px}
+ body.in-game .desktop-status .hud .details{margin-top:2px;padding-top:2px;font-size:9px}
+ body.in-game .desktop-status .hud .hpbar{height:4px}
+ body.in-game .desktop-status .hud .hptext{margin-bottom:1px}
+ body.in-game .battle{min-height:0}
+ /* A tiny reserved area for the pinned attack action. */
+ body.in-game .wrap{padding-bottom:58px}
+}
+
+
+/* Ver.0.9.15: bring both HP meters into the unused timer column on PC. */
+@media(min-width:850px){
+  body.in-game .battle{
+    grid-template-areas:
+      "target board"
+      "clock board"
+      "timer board"
+      "stats board"
+      "handhead board"
+      "hand board"
+      "goal diag"
+      "combo diag"
+      "linelist diag"
+      "tip diag";
+    row-gap:2px;
+  }
+  body.in-game .battle>.hud{
+    grid-area:stats;
+    align-self:start;
+    margin:0 0 3px;
+    padding:5px 9px;
+    min-height:0;
+    border-radius:8px;
+    background:#10263b;
+  }
+  body.in-game .battle>.hud .hud-row{gap:5px}
+  body.in-game .battle>.hud .f-title{font-size:8px}
+  body.in-game .battle>.hud .f-name{font-size:12px;margin:0 0 1px}
+  body.in-game .battle>.hud .hptext{font-size:9px;margin:0}
+  body.in-game .battle>.hud .enemy-art{font-size:23px}
+  body.in-game .battle>.hud .hpbar{height:5px}
+  body.in-game .battle>.hud .details{margin:3px 0 0;padding:3px 0 0;font-size:9px}
+  body.in-game .battle>.hud>.hpbar{margin-top:3px!important;height:5px!important}
+  body.in-game .desktop-status{
+    grid-template-columns:1fr auto;
+    grid-template-areas:"stage music";
+    gap:8px;
+    padding:3px 8px;
+  }
+  body.in-game .desktop-status .stagebar{grid-area:stage}
+  body.in-game .desktop-status .game-music{grid-area:music}
+  body.in-game .clock{padding:0;margin:0}
+  body.in-game .timer-track{margin-bottom:1px}
+}
+
+/* Ver.0.9.15: Keep the five hand slots the SAME size before and after playing.
+   Previously .hand-card and .hand-space had different aspect ratios,
+   making the entire hand row change height whenever a card was placed. */
+body.in-game .hand{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:stretch;
+}
+body.in-game .hand-card,
+body.in-game .hand-space{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  aspect-ratio:.89;
+  height:auto;
+}
+@media(min-width:850px){
+  body.in-game .hand-card,
+  body.in-game .hand-space{aspect-ratio:1.16}
+}
+
+
+/* Ver.0.9.15 hint for unlimited mode */
+.hint-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:4px 0 8px}
+.hint-btn{background:#25394e;border:1px solid #c7a56c;color:#ffe5ad;border-radius:8px;padding:6px 11px;font-weight:850;font-size:12px}
+.hint-btn:disabled{opacity:.45;cursor:not-allowed}
+.hint-info{color:#eacb8f;font-size:11px;line-height:1.4}
+.slot.hinted{outline:3px solid #f4cb67;outline-offset:-3px;position:relative}
+.slot.hinted:after{content:'★ ヒント';position:absolute;right:1px;top:1px;color:#ffe8a0;background:#4a3c24dd;border-radius:4px;font-size:8px;padding:1px 2px;pointer-events:none}
+@media(min-width:850px){body.in-game .hint-tools{margin:2px 0 4px}}
+
+/* Ver.0.9.15: pixel-art portraits, unchanged game rules. */
+.intro-characters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin:0 auto 6px;max-width:430px;filter:none}
+.intro-characters figure{margin:0;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px}
+.intro-characters img{display:block;object-fit:contain;width:100%;height:72px;image-rendering:pixelated;filter:drop-shadow(0 4px 2px #0009)}
+.intro-characters figcaption{font-size:10px;color:#dce9f8;font-weight:700;white-space:nowrap}
+#enemy-art{width:85px;min-width:85px;height:71px;display:flex;align-items:center;justify-content:center;font-size:0;line-height:normal;filter:none}
+#enemy-art img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 3px #0009)}
+.player-hp{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.hero-portrait{width:26px;height:28px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+body.in-game .hud #enemy-art{font-size:0;width:57px;min-width:57px;height:50px;margin:0}
+@media(min-width:850px){
+ body.in-game .battle>.hud #enemy-art{width:47px;min-width:47px;height:42px}
+ body.in-game .battle>.hud .hero-portrait{width:20px;height:23px}
+}
+@media(max-width:400px){
+ .intro-characters{gap:4px}.intro-characters img{height:62px}.intro-characters figcaption{font-size:9px}
+ body.in-game .hud #enemy-art{width:52px;min-width:52px;height:45px}
+ .hero-portrait{width:20px;height:23px}
+}
+
+/* Ver.0.9.15: use actual supplied sprites in every battle popup. */
+.result-icon:has(.result-sprite){
+  height:86px;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:7px auto 3px;
+  font-size:0;
+}
+.result-sprite{
+  display:block;
+  width:112px;
+  max-height:84px;
+  height:100%;
+  object-fit:contain;
+  image-rendering:pixelated;
+  filter:drop-shadow(0 5px 4px #0009);
+}
+@media(max-height:620px){
+  .result-icon:has(.result-sprite){height:62px}
+  .result-sprite{max-height:60px}
+}
+
+/* Ver.0.9.15 — immovable terrain tiles; no RPG card illustrations on fixed cells */
+.slot.fixed,body.in-game .board .slot.fixed{
+ background-color:#576276;
+ background-image:
+  linear-gradient(90deg,transparent 49%,#273444aa 49%,#273444aa 52%,transparent 52%),
+  linear-gradient(0deg,transparent 48%,#2d384baa 48%,#2d384baa 52%,transparent 52%),
+  repeating-linear-gradient(135deg,#647388 0px,#647388 9px,#505d70 9px,#505d70 18px);
+ background-size:44px 44px,44px 44px,100% 100%;
+ border:2px solid #aeb7bf;
+ box-shadow:inset 0 0 0 2px #263344, inset 0 0 14px #16243688;
+ padding:2px;
+}
+.slot.fixed .terrain-number{
+ color:#fff9dd;font-size:clamp(25px,7vw,39px);font-weight:1000;
+ text-shadow:2px 2px 0 #273444,-1px -1px 0 #273444,0 3px 6px #15202d;
+ line-height:1;user-select:none;
+}
+.slot.fixed .fixed-label{top:3px;left:3px;color:#f3f5f8;background:#1b2934dd;font-size:8px}
+@media(min-width:850px){body.in-game .board .slot.fixed .terrain-number{font-size:clamp(25px,3.2vw,36px)}}
 </style>
 </head>
 <body>
 <main class="wrap">
 <header class="top"><div class="eyebrow">MINI PUZZLE RPG · DEMO</div><h1>⚔ 魔方陣バトル</h1><p>数字を並べて、ラインをそろえて、敵を倒せ！</p></header>
 <section id="intro" class="panel intro">
-  <div class="intro-hero" aria-hidden="true">🃏 ⚔️ 🐉</div>
+  <div class="intro-hero intro-characters" aria-label="冒険者と3体のモンスター"><figure><img src="images/character_senshi_green.png" alt="冒険者"><figcaption>冒険者</figcaption></figure><figure><img src="images/character_monster_slime_purple.png" alt="スライム"><figcaption>スライム</figcaption></figure><figure><img src="images/character_monster_goblin_02.png" alt="ゴブリン"><figcaption>ゴブリン</figcaption></figure><figure><img src="images/character_monster_dragon_01_green.png" alt="ドラゴン"><figcaption>ドラゴン</figcaption></figure></div>
   <h2>難易度を選んで冒険！</h2>
-  <p>3×3の盤面には最初から4枚のカード。<br>残り5枚を置いて、縦・横・斜めで<strong>同じ合計のライン</strong>を作ろう。</p>
+  <p>3×3の盤面には最初から4マスは地形タイルで固定。<br>残り5枚を置いて、縦・横・斜めで<strong>同じ合計のライン</strong>を作ろう。</p>
   <div class="summary">・<strong>2ライン一致：4ダメージ／3ライン：30ダメージ／4ライン：50ダメージ</strong><br>・プレイヤーHPは100、全3ステージ<br>・敵のHP：<strong id="hp-summary">20 → 30 → 50</strong>（自由に調整可能）<br>・敵の反撃：10 → 20 → 30<br>・<strong>攻撃ボタンを押さずに時間切れならミス！</strong>（無制限モードを除く）<br>・剣・盾・魔法の絵柄は飾り（笑）</div>
   <div class="mode-title">🎮 遊び方を選ぶ</div>
   <div class="mode-grid" role="group" aria-label="難易度を選択">
@@ -170,18 +546,22 @@ body.in-game .goal-spot{margin-top:3px;margin-bottom:8px}
   <p class="small-note">BGMは冒険開始時から再生 · オフラインOK · セーブなし</p>
 </section>
 <section id="game" hidden>
+  <div class="game-toolbar"><span class="game-toolbar-label">⚔ 魔方陣バトル</span><button type="button" id="quit-game" class="quit-game">↩ タイトルへ戻る</button></div>
+  <div class="desktop-status">
   <div id="stagebar" class="stagebar"></div>
   <div class="music-controls game-music" aria-label="戦闘中のBGM設定"><button type="button" id="music-game" class="music-toggle" aria-pressed="true">♫ BGM ON</button><label class="music-caption" for="music-volume-game">音量</label><input id="music-volume-game" class="music-volume" type="range" min="0" max="100" value="35" aria-label="BGM音量"></div>
   <div class="panel hud">
-    <div class="hud-row"><div class="fighter"><div class="f-title">ENEMY</div><div class="f-name" id="enemy-name">スライム</div><div class="hptext"><span>HP</span><span id="enemy-hp-text">20 / 20</span></div><div class="hpbar"><div class="fill hp-enemy" id="enemy-hp-bar" style="width:100%"></div></div></div><div class="enemy-art" id="enemy-art" aria-hidden="true">🫧</div></div>
-    <div class="details"><span>❤️ 冒険者HP <strong id="player-hp-text">100 / 100</strong></span><span>敵の反撃 <strong id="enemy-attack">10</strong></span><span>TURN <strong id="turn">1</strong></span></div>
+    <div class="hud-row"><div class="fighter"><div class="f-title">ENEMY</div><div class="f-name" id="enemy-name">スライム</div><div class="hptext"><span>HP</span><span id="enemy-hp-text">20 / 20</span></div><div class="hpbar"><div class="fill hp-enemy" id="enemy-hp-bar" style="width:100%"></div></div></div><div class="enemy-art" id="enemy-art"><img id="enemy-img" src="images/character_monster_slime_purple.png" alt="スライム"></div></div>
+    <div class="details"><span class="player-hp"><img class="hero-portrait" src="images/character_senshi_green.png" alt="冒険者"> ❤️ 冒険者HP <strong id="player-hp-text">100 / 100</strong></span><span>敵の反撃 <strong id="enemy-attack">10</strong></span><span>TURN <strong id="turn">1</strong></span></div>
     <div class="hpbar" style="margin-top:8px;height:6px"><div class="fill hp-player" id="player-hp-bar" style="width:100%"></div></div>
+  </div>
   </div>
   <div class="panel battle">
     <div class="target"><span class="section-title">同じ合計を<strong id="goal-need">3</strong>ライン以上そろえよう</span><span class="mode-pill" id="mode-pill">ふつう · 30秒</span></div>
     <div class="clock"><span class="section-title" id="clock-label">⏳ のこり時間</span><span class="clock-value" id="time">30.0秒</span></div><div class="timer-track" id="timer-track"><div class="timer-fill" id="timer-bar"></div></div>
     <div class="hand-head"><span class="section-title">手持ちのカード</span><span class="hand-desc">使うと手札から消える</span></div>
     <div class="hand" id="hand" role="group" aria-label="手持ちカード5枚"></div>
+    <div class="hint-tools" id="hint-tools" hidden><button type="button" class="hint-btn" id="hint-button">💡 ヒントを見る（残り3回）</button><span class="hint-info" id="hint-info" aria-live="polite">4ライン以上そろう配置を1マスずつ教えます</span></div>
     <div class="goal-spot" role="status" aria-label="今回の目標"><span class="goal-key">🎯 同じ合計をそろえろ！</span><strong class="goal-number" id="goal">3本</strong><span class="goal-explainer">合計値は自由！<br>同じ数字のラインが攻撃になる</span></div>
     <div class="board-with-sums">
       <div class="board" id="board" role="group" aria-label="3かける3の数字カード盤面"></div>
@@ -190,12 +570,12 @@ body.in-game .goal-spot{margin-top:3px;margin-bottom:8px}
       <div class="sum-caption">← 横合計<br>↑ 縦合計</div>
     </div>
     <div class="diag-sums" id="diag-sums" aria-label="斜め2方向の合計"></div>
-    <div id="tip" class="tip">カードを選んで空きマスをタップ</div>
+    <div id="tip" class="tip">カードをドラッグして配置（タップ操作もOK）</div>
     <div class="combo"><div><small>最多一致ライン</small><strong id="combo-count">0 / 8</strong><small id="match-number">2本以上そろえよう</small></div><div class="right"><small>予想ダメージ</small><strong id="estimated">—</strong></div></div>
     <div class="linelist" id="linelist" aria-label="ライン判定"></div>
 
   </div>
-  <div class="footer">絵柄は効果なし。2ライン4、3ライン30、4ライン50ダメージ。<br>公開テスト版 Ver.0.9.3</div>
+  <div class="footer">絵柄は効果なし。2ライン4、3ライン30、4ライン50ダメージ。<br>正式版 Ver.1.0</div>
   <div class="actions battle-actions"><div class="action-inner"><div class="attack-status" id="attack-status">準備中</div><button class="main-btn" id="attack" type="button" disabled>⚔️ 攻撃する！</button></div></div>
 </section>
 </main>
@@ -204,7 +584,7 @@ body.in-game .goal-spot{margin-top:3px;margin-bottom:8px}
 (()=>{'use strict';
 const LINE_INDICES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const LINE_LABELS=['横①','横②','横③','縦①','縦②','縦③','斜め\u2572','斜め\u2571'];
-const ENEMIES=[{name:'スライム',icon:'🫧',hp:20,attack:10,need:3},{name:'ゴブリン',icon:'👺',hp:30,attack:20,need:3},{name:'ドラゴン',icon:'🐉',hp:50,attack:30,need:4}];
+const ENEMIES=[{name:'スライム',icon:'🫧',art:'images/character_monster_slime_purple.png',hp:20,attack:10,need:3},{name:'ゴブリン',icon:'👺',art:'images/character_monster_goblin_02.png',hp:30,attack:20,need:3},{name:'ドラゴン',icon:'🐉',art:'images/character_monster_dragon_01_green.png',hp:50,attack:30,need:4}];
 // Frequency of a random placement reaching the stage's one-turn knockout.
 const MODES={
  easy:{name:'かんたん',seconds:45,ranges:[[.34,.75],[.26,.58],[.10,.29]]},
@@ -375,7 +755,7 @@ function generatePuzzle(stage, mode='normal'){
  return {answer,fixed,stats:placementStats(answer.slice(),null,fixed,need)};
 }
 function attackPower(_stage,hits){return [0,0,4,30,50,65,80,90,100][Math.min(8,hits)];}
-let S={phase:'intro',mode:'normal',stage:0,hp:100,enemyHP:10,enemyMaxHP:[20,30,50],turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0};
+let S={phase:'intro',mode:'normal',stage:0,hp:100,enemyHP:10,enemyMaxHP:[20,30,50],turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0,hints:[],hintAnswer:null};
 let clockInterval=null;
 function stopClock(){if(clockInterval){clearInterval(clockInterval);clockInterval=null;}}
 function cardHTML(card){const type=TYPES.find(t=>t.key===card.type);return `<span class="card" data-type="${type.key}"><span class="card-icon" aria-hidden="true">${type.icon}</span><span class="card-num">${card.value}</span><span class="card-kind">${type.name}</span></span>`;}
@@ -406,13 +786,53 @@ function slotClick(index){
  }else if(existing){S.selected=existing.id;S.selectedSlot=index;}
  renderPuzzle();
 }
+// Pick one valid 4+ line solution. Prefer a solution compatible with the current
+// board; keep all previously displayed hints consistent throughout this round.
+function pickHintSolution(){
+ const free=[0,1,2,3,4,5,6,7,8].filter(i=>!S.puzzle.fixed.includes(i));
+ const original=S.puzzle.answer;
+ const fixed=new Set(S.puzzle.fixed);
+ const desired=values();
+ const nums=free.map(i=>original[i]);
+ let candidate=null,score=-1;
+ const seen=new Set();
+ function visit(k){
+  if(k===nums.length){
+   const board=original.slice();free.forEach((i,j)=>board[i]=nums[j]);
+   if(evaluateLines(board).count<4)return;
+   if(S.hints.some(h=>board[h.index]!==h.value))return;
+   let currentMatches=0;
+   for(const i of free)if(desired[i]!==null && desired[i]===board[i])currentMatches++;
+   if(currentMatches>score){candidate=board.slice();score=currentMatches;}
+   return;
+  }
+  const used=new Set();
+  for(let j=k;j<nums.length;j++){
+   if(used.has(nums[j]))continue;used.add(nums[j]);
+   [nums[k],nums[j]]=[nums[j],nums[k]];visit(k+1);
+   [nums[k],nums[j]]=[nums[j],nums[k]];
+  }
+ }
+ visit(0);
+ return candidate||original.slice();
+}
+function giveHint(){
+ if(S.mode!=='free'||S.phase!=='playing'||S.hints.length>=3)return;
+ S.hintAnswer=pickHintSolution();
+ const remaining=[0,1,2,3,4,5,6,7,8].filter(i=>!S.puzzle.fixed.includes(i)&&!S.hints.some(h=>h.index===i));
+ // Hint about an incorrect or empty placement first: a useful next action.
+ const idx=remaining.find(i=>values()[i]!==S.hintAnswer[i])??remaining[0];
+ if(idx===undefined)return;
+ S.hints.push({index:idx,value:S.hintAnswer[idx]});
+ renderPuzzle();
+}
 function prepareRound(){
  music.setScene('battle',S.stage);stopClock();S.phase='ready';S.puzzle=generatePuzzle(S.stage,S.mode);
  const fixedSet=new Set(S.puzzle.fixed);
  const all=S.puzzle.answer.map((value,i)=>({id:`${S.stage}-${S.turn}-${i}`,value,type:pick(TYPES).key}));
  S.board=all.map((c,i)=>fixedSet.has(i)?c:null);
  S.pool=shuffle(all.filter((c,i)=>!fixedSet.has(i)));
- S.selected=null;S.selectedSlot=null;
+ S.selected=null;S.selectedSlot=null;S.hints=[];S.hintAnswer=null;
  window.scrollTo(0,0);
  renderAll();
  const mode=MODES[S.mode];
@@ -424,7 +844,7 @@ function prepareRound(){
  const timeText=mode.seconds===null?'時間制限なし。納得したら「攻撃する！」を押そう！':`${mode.seconds}秒以内に5枚を配置し、「攻撃する！」を押そう！ 時間切れは配置完了でもミス。`;
  const bigHit=attackPower(S.stage,4);
  const buttonText=mode.seconds===null?'▶ 準備OK！ 自由に考える':'▶ 準備OK！ '+mode.seconds+'秒スタート';
- showOverlay({flair:`STAGE ${S.stage+1} · TURN ${S.turn} · ${mode.name}`,icon:ENEMIES[S.stage].icon,title:'準備はいい？',main:`${ENEMIES[S.stage].name}との戦闘`,info:`同じ合計のラインを2本以上作ろう！\n2本：4ダメージ／3本：30／4本：${bigHit}\n敵HP：${S.enemyHP}（4ラインでは${bigHit}ダメージ）\n${timeText}`,button:buttonText});
+ showOverlay({flair:`STAGE ${S.stage+1} · TURN ${S.turn} · ${mode.name}`,icon:ENEMIES[S.stage].icon,art:POPUP_ART[['slime','goblin','dragon'][S.stage]],artAlt:ENEMIES[S.stage].name,title:'準備はいい？',main:`${ENEMIES[S.stage].name}との戦闘`,info:`同じ合計のラインを2本以上作ろう！\n2本：4ダメージ／3本：30／4本：${bigHit}\n敵HP：${S.enemyHP}（4ラインでは${bigHit}ダメージ）\n${timeText}`,button:buttonText});
 }
 function launchRound(){
  if(S.phase!=='ready')return;
@@ -438,7 +858,7 @@ function launchRound(){
 function renderAll(){
  const e=ENEMIES[S.stage];
  $('stagebar').innerHTML=ENEMIES.map((x,i)=>`<div class="stagepill ${i<S.stage?'passed':i===S.stage?'current':''}">${i<S.stage?'✓ ':''}STAGE ${i+1}</div>`).join('');
- $('enemy-name').textContent=e.name;$('enemy-art').textContent=e.icon;
+ $('enemy-name').textContent=e.name;$('enemy-img').src=e.art;$('enemy-img').alt=e.name;
  $('enemy-hp-text').textContent=`${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`;$('enemy-hp-bar').style.width=`${100*S.enemyHP/S.enemyMaxHP[S.stage]}%`;
  $('player-hp-text').textContent=`${S.hp} / 100`;$('player-hp-bar').style.width=`${S.hp}%`;
  $('enemy-attack').textContent=e.attack;$('turn').textContent=S.turn;
@@ -448,13 +868,20 @@ function renderAll(){
 }
 function renderPuzzle(){
  const fixed=new Set(S.puzzle.fixed);
+ const hintMode=S.mode==='free';
+ $('hint-tools').hidden=!hintMode;
+ if(hintMode){
+  $('hint-button').disabled=S.phase!=='playing'||S.hints.length>=3;
+  $('hint-button').textContent=`💡 ヒントを見る（残り${3-S.hints.length}回）`;
+  $('hint-info').textContent=S.hints.length?S.hints.map(h=>`${Math.floor(h.index/3)+1}行${h.index%3+1}列＝${h.value}`).join(' ／ '):'4ライン以上そろう配置を1マスずつ教えます';
+ }
  const state=results();
  const lineStates=state.matches;
  const sums=totals();
  const highlighted=new Set(LINE_INDICES.filter((ln,i)=>lineStates[i]).flat());
  $('board').innerHTML=S.board.map((c,i)=>{
   const selected=S.selectedSlot===i;
-  return `<button type="button" class="slot ${fixed.has(i)?'fixed':c?'placed':'empty'} ${selected?'selectable':''} ${highlighted.has(i)?'line-hit':''}" data-index="${i}" ${fixed.has(i)?'disabled':''} aria-label="${i+1}番のマス ${c?`数字${c.value}`:'空き'}${fixed.has(i)?' 固定':''}">${c?cardHTML(c):'＋'}${fixed.has(i)?'<span class="fixed-label">固定</span>':''}${selected?'<span class="tile-selected"></span>':''}</button>`;
+  return `<button type="button" class="slot ${fixed.has(i)?'fixed':c?'placed':'empty'} ${selected?'selectable':''} ${highlighted.has(i)?'line-hit':''} ${S.hints.some(h=>h.index===i)?'hinted':''}" data-index="${i}" ${fixed.has(i)?'disabled':''} aria-label="${i+1}番のマス ${c?`数字${c.value}`:'空き'}${fixed.has(i)?' 固定':''}">${fixed.has(i)?`<span class="terrain-number">${c.value}</span><span class="fixed-label">固定</span>`:c?cardHTML(c):'＋'}${selected?'<span class="tile-selected"></span>':''}</button>`;
  }).join('');
  $('board').querySelectorAll('button:not(:disabled)').forEach(b=>b.addEventListener('click',()=>slotClick(Number(b.dataset.index))));
  const hand=available();
@@ -473,7 +900,7 @@ function renderPuzzle(){
  $('linelist').innerHTML=[...lineStates.slice(0,6).map((v,i)=>[v,LINE_LABELS[i]]),[lineStates[7],'斜め ↙'],[lineStates[6],'斜め ↘']].map(([v,name])=>`<div class="line-chip ${v===true?'hit':''}">${v===true?'✓ ':''}${name}</div>`).join('');
  $('attack').disabled=S.phase!=='playing'||!complete();
  $('attack-status').textContent=S.phase==='ready'?'開始待ち':`配置 ${S.board.filter(Boolean).length}/9 · ${hits}ライン`;
- $('tip').textContent=S.selectedSlot!==null?'移動先をタップ（同じマスでもう一度タップすると手札に戻る）':S.selected!==null?'数字を置きたいマスをタップ':complete()?'9マス完成！ 攻撃ボタンを押すまで攻撃しません':'カードを選んで空きマスをタップ';
+ $('tip').textContent=S.selectedSlot!==null?'移動先をタップ（同じマスでもう一度タップすると手札に戻る）':S.selected!==null?'数字を置きたいマスをタップ':complete()?'9マス完成！ 攻撃ボタンを押すまで攻撃しません':'カードをドラッグして配置（タップ操作もOK）';
 }
 function updateClock(){
  if(S.phase!=='playing')return;
@@ -484,8 +911,19 @@ function updateClock(){
  const low=ms<=10000;$('time').classList.toggle('low',low);$('timer-bar').classList.toggle('low',low);
  if(ms===0)endRound(true);
 }
+const POPUP_ART={hero:'images/character_senshi_green.png',slime:'images/character_monster_slime_purple.png',goblin:'images/character_monster_goblin_02.png',dragon:'images/character_monster_dragon_01_green.png'};
 function showOverlay(data){
- $('result-flair').textContent=data.flair;$('result-icon').textContent=data.icon;
+ $('result-flair').textContent=data.flair;
+ const portrait=$('result-icon');
+ portrait.replaceChildren();
+ if(data.art){
+   const img=document.createElement('img');
+   img.src=data.art;img.alt=data.artAlt||'キャラクター';
+   img.className='result-sprite';
+   portrait.appendChild(img);
+ }else{
+   portrait.textContent=data.icon||'⚔️';
+ }
  $('result-title').textContent=data.title;$('result-main').textContent=data.main;
  $('result-info').textContent=data.info;$('next').textContent=data.button;
  $('overlay').hidden=false;
@@ -501,13 +939,13 @@ function endRound(timeout){
  const attackText=timeout?'時間切れ！攻撃ボタンが押されなかったためミス（0ダメージ）':done?hits>=2?`合計${results().chosen}が${hits}ライン一致 → ${dmg}ダメージ！`:'同じ合計が2ライン未満 → 攻撃失敗（0ダメージ）！':'盤面が未完成 → 攻撃ミス（0ダメージ）';
  const hpText=attackReceived?`敵の反撃：${attackReceived}ダメージ\n冒険者HP：${S.hp} / 100`:'敵の反撃なし！';
  if(S.enemyHP===0&&S.stage===2){
-   S.phase='win';showOverlay({flair:'QUEST COMPLETE',icon:'🏆',title:'全ステージ突破！',main:attackText,info:`ドラゴンを倒した！\n残りHP：${S.hp} / 100\n攻撃成功！`,button:'難易度を選んで再挑戦'});
+   S.phase='win';showOverlay({flair:'QUEST COMPLETE',icon:'🏆',art:POPUP_ART.hero,artAlt:'冒険者',title:'全ステージ突破！',main:attackText,info:`ドラゴンを倒した！\n残りHP：${S.hp} / 100\n攻撃成功！`,button:'難易度を選んで再挑戦'});
  }else if(S.hp===0){
-   S.phase='lose';showOverlay({flair:'GAME OVER',icon:'💀',title:'冒険者は倒れた…',main:attackText,info:`${hpText}\n${e.name}のHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'難易度を選んで再挑戦'});
+   S.phase='lose';showOverlay({flair:'GAME OVER',icon:'💀',art:POPUP_ART.hero,artAlt:'冒険者',title:'冒険者は倒れた…',main:attackText,info:`${hpText}\n${e.name}のHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'難易度を選んで再挑戦'});
  }else if(S.enemyHP===0){
-   S.phase='stageclear';showOverlay({flair:'STAGE CLEAR',icon:'✨',title:`${e.name}を撃破！`,main:attackText,info:`${hpText}\n残りHP：${S.hp} / 100\n次の敵が待ち構えている！`,button:'次のステージへ'});
+   S.phase='stageclear';showOverlay({flair:'STAGE CLEAR',icon:'✨',art:POPUP_ART[['slime','goblin','dragon'][S.stage]],artAlt:e.name,title:`${e.name}を撃破！`,main:attackText,info:`${hpText}\n残りHP：${S.hp} / 100\n次の敵が待ち構えている！`,button:'次のステージへ'});
  }else{
-   S.phase='between';showOverlay({flair:'BATTLE RESULT',icon:done&&hits>=2?'⚔️':'💨',title:done&&hits>=2?'攻撃成功！':'攻撃ミス！',main:attackText,info:`${hpText}\n${e.name}の残りHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'次のターンへ'});
+   S.phase='between';showOverlay({flair:'BATTLE RESULT',icon:done&&hits>=2?'⚔️':'💨',art:POPUP_ART[['slime','goblin','dragon'][S.stage]],artAlt:e.name,title:done&&hits>=2?'攻撃成功！':'攻撃ミス！',main:attackText,info:`${hpText}\n${e.name}の残りHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'次のターンへ'});
  }
 }
 function next(){
@@ -522,13 +960,14 @@ function returnToModeSelect(){
  $('start').textContent='この難易度で再挑戦する';
  music.setScene('menu');window.scrollTo(0,0);
 }
-function begin(){music.unlock();const enemyMaxHP=hpSettings(true);S={phase:'ready',mode:selectedMode,stage:0,hp:100,enemyHP:enemyMaxHP[0],enemyMaxHP,turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0};$('intro').hidden=true;$('game').hidden=false;document.body.classList.add('in-game');prepareRound();}
+function begin(){music.unlock();const enemyMaxHP=hpSettings(true);S={phase:'ready',mode:selectedMode,stage:0,hp:100,enemyHP:enemyMaxHP[0],enemyMaxHP,turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0,hints:[],hintAnswer:null};$('intro').hidden=true;$('game').hidden=false;document.body.classList.add('in-game');prepareRound();}
 function chooseMode(mode){if(!MODES[mode])return;selectedMode=mode;document.querySelectorAll('.mode-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));}
 document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.mode)));
 HP_IDS.forEach(id=>{
  $(id).addEventListener('input',()=>hpSettings(false));
  $(id).addEventListener('change',()=>hpSettings(true));
 });
+$('hint-button').addEventListener('click',giveHint);
 $('hp-reset').addEventListener('click',()=>{HP_IDS.forEach((id,i)=>$(id).value=HP_DEFAULTS[i]);hpSettings(true);});
 hpSettings(false);
 $('start').addEventListener('click',begin);
@@ -544,8 +983,113 @@ $('attack').addEventListener('click',()=>{
  if(complete())endRound(false);
 });
 $('next').addEventListener('click',next);
+
+
+// Leave the battle at any time, without accidentally abandoning the run.
+$('quit-game').addEventListener('click',()=>{
+ if(S.phase==='intro')return;
+ const before=Date.now();
+ const leave=window.confirm('この冒険を中断してタイトルへ戻りますか？\n現在の進行状況は保存されません。');
+ if(leave){returnToModeSelect();return;}
+ // A confirmation dialog must not consume thinking time when cancelled.
+ if(S.phase==='playing' && MODES[S.mode].seconds!==null)S.deadline+=Date.now()-before;
+});
+
+// Mouse/touch drag & drop. Original tap-to-select controls remain as a fallback.
+(function setupPointerDrag(){
+ let drag=null, ghost=null, highlight=null, suppressClick=false;
+ const get=(sel,elem)=>elem&&elem.closest?elem.closest(sel):null;
+ function resetUI(){
+   if(highlight)highlight.classList.remove('drag-target');highlight=null;
+   if(ghost){ghost.remove();ghost=null;}
+   document.body.classList.remove('dragging-cards');
+ }
+ function ready(){return S.phase==='playing' && (MODES[S.mode].seconds===null || Date.now()<S.deadline);}
+ function point(e){return {x:e.clientX,y:e.clientY};}
+ document.addEventListener('pointerdown',e=>{
+   if(!ready() || e.button!==0 || drag)return;
+   const hand=get('.hand-card',e.target), slot=get('.slot.placed:not(.fixed)',e.target);
+   if(!hand&&!slot)return;
+   const cardId=hand?hand.dataset.id:S.board[Number(slot.dataset.index)]?.id;
+   if(!cardId)return;
+   const src=hand||slot,r=src.getBoundingClientRect();
+   drag={source:hand?'hand':'board',index:slot?Number(slot.dataset.index):-1,id:cardId,
+      x:e.clientX,y:e.clientY,started:false,rect:r,node:src};
+ },{passive:true});
+ document.addEventListener('pointermove',e=>{
+   if(!drag)return;
+   if(!ready()){drag=null;resetUI();return;}
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(!drag.started&&Math.hypot(dx,dy)<9)return;
+   if(!drag.started){
+     drag.started=true;document.body.classList.add('dragging-cards');
+     ghost=document.createElement('div');ghost.className='drag-ghost';
+     ghost.style.width=drag.rect.width+'px';ghost.style.height=drag.rect.height+'px';
+     ghost.innerHTML=drag.node.querySelector('.card')?.outerHTML||'';
+     document.body.appendChild(ghost);
+   }
+   if(e.cancelable)e.preventDefault();
+   ghost.style.left=(e.clientX-drag.rect.width/2)+'px';
+   ghost.style.top=(e.clientY-drag.rect.height/2)+'px';
+   const hovered=document.elementFromPoint(e.clientX,e.clientY);
+   let target=get('.slot:not(.fixed)',hovered);
+   if(!target && drag.source==='board')target=get('#hand',hovered);
+   if(highlight!==target){if(highlight)highlight.classList.remove('drag-target');highlight=target;if(highlight)highlight.classList.add('drag-target');}
+ },{passive:false});
+ document.addEventListener('pointerup',e=>{
+   if(!drag)return;
+   const d=drag;drag=null;
+   if(!d.started){resetUI();return;} // Normal tap will be handled by existing click handlers.
+   suppressClick=true;setTimeout(()=>{suppressClick=false},100);
+   const hovered=document.elementFromPoint(e.clientX,e.clientY);
+   const slot=get('.slot:not(.fixed)',hovered),hand=get('#hand',hovered);
+   if(ready()){
+     if(slot){
+       const to=Number(slot.dataset.index);
+       if(d.source==='hand'){
+         const c=S.pool.find(v=>v.id===d.id);
+         if(c)S.board[to]=c; // Displaced card automatically returns to the hand.
+       }else if(d.index!==to){
+         [S.board[to],S.board[d.index]]=[S.board[d.index],S.board[to]];
+       }
+     }else if(hand&&d.source==='board') S.board[d.index]=null;
+     S.selected=null;S.selectedSlot=null;
+     renderPuzzle();
+   }
+   resetUI();
+ },{passive:true});
+ document.addEventListener('pointercancel',()=>{drag=null;resetUI()});
+ document.addEventListener('click',e=>{
+   if(!suppressClick)return;
+   if(get('.hand-card,.slot',e.target)){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}
+ },true);
+})();
+
 // Expose read-only generation/logic helpers for automated prototype checks.
 window.__battleCheck={generatePuzzle,placementStats,attackPower,lineResults,evaluateLines,LINES:LINE_INDICES,ENEMIES,MODES,music:music.inspect,returnToModeSelect,peek:()=>({phase:S.phase,mode:S.mode,stage:S.stage,hp:S.hp,enemyHP:S.enemyHP,enemyMaxHP:S.enemyMaxHP.slice(),turn:S.turn,puzzle:S.puzzle,board:values(),pool:S.pool.map(c=>c.value),time:$('time').textContent})};
+})();
+</script>
+
+<script>
+/* Move the existing live HP display between the PC timer and mobile status area.
+   The original node and its IDs are retained; game logic still updates it. */
+(()=>{
+  const mq=window.matchMedia('(min-width:850px)');
+  const stats=document.querySelector('#game .hud');
+  const desktopStatus=document.querySelector('#game .desktop-status');
+  const battle=document.querySelector('#game .battle');
+  const timer=document.getElementById('timer-track');
+  if(!stats||!desktopStatus||!battle||!timer)return;
+  function arrange(){
+    if(mq.matches){
+      if(stats.parentElement!==battle)timer.insertAdjacentElement('afterend',stats);
+    }else if(stats.parentElement!==desktopStatus){
+      desktopStatus.appendChild(stats);
+    }
+  }
+  arrange();
+  if(mq.addEventListener)mq.addEventListener('change',arrange);
+  else mq.addListener(arrange);
 })();
 </script>
 </body>
