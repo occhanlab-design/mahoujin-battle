@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1523">
+<title>魔方陣バトル｜公開テスト版 Ver.0.9.3</title>
+<style>
+:root{--bg:#0c1523;--panel:#172439;--panel2:#1b2d43;--edge:#354a63;--ink:#f3f5fa;--muted:#a7b7ca;--gold:#f7c875;--cyan:#6ed8d8;--red:#fe8290;--green:#7bdbac;--round:16px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#253c58 0%,#0c1523 56%) fixed;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.45}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}.wrap{width:min(100%,520px);margin:auto;padding:22px 16px 40px}.top{text-align:center;padding:8px 0 18px}.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:800}.top h1{font-size:clamp(26px,8vw,36px);line-height:1.2;letter-spacing:.06em;margin:8px 0 4px;text-shadow:0 2px 10px #0008}.top p{font-size:12px;color:var(--muted);margin:0}.panel{border:1px solid var(--edge);background:linear-gradient(150deg,#1d3048,#152237);border-radius:var(--round);box-shadow:0 10px 30px #0005}.intro{padding:26px 22px;text-align:center}.intro-hero{font-size:60px;line-height:1.4;filter:drop-shadow(0 6px 6px #0007)}.intro h2{margin:10px 0;font-size:21px}.intro p{color:#cad5e0;font-size:14px}.summary{margin:18px 0;padding:14px;background:#101d2f;border-radius:12px;text-align:left;font-size:13px;line-height:1.8}.summary strong{color:var(--gold)}.main-btn{width:100%;border:0;border-radius:12px;background:linear-gradient(180deg,#f7d68f,#e1a44c);color:#30200e;padding:14px 10px;font-weight:900;letter-spacing:.04em;box-shadow:inset 0 1px #fff6,0 4px 15px #0003}.main-btn:active{transform:translateY(1px)}.main-btn:disabled{filter:grayscale(1);opacity:.55;cursor:not-allowed}.small-note{color:var(--muted);font-size:11px;text-align:center;margin:12px 0 0}
+.stagebar{display:flex;gap:6px;margin:0 0 12px}.stagepill{flex:1;text-align:center;background:#18253a;border:1px solid #33445c;border-radius:8px;padding:7px 2px;font-size:11px;color:#96a6b9;font-weight:800}.stagepill.current{background:#3b3324;border-color:#c19b58;color:#ffe0a4}.stagepill.passed{border-color:#498375;color:#a3e2d1}
+.hud{padding:14px;margin-bottom:12px}.hud-row{display:flex;align-items:center;justify-content:space-between;gap:9px}.fighter{min-width:0;flex:1}.enemy-art{font-size:54px;line-height:1;text-align:center;filter:drop-shadow(0 6px 4px #0005);margin:4px 4px 4px 0}.f-title{font-size:12px;color:#c8d3e1;font-weight:800}.f-name{font-size:19px;font-weight:900;margin:2px 0 7px}.hptext{font-size:11px;color:#c1ccda;display:flex;justify-content:space-between;margin-bottom:4px;font-variant-numeric:tabular-nums}.hpbar{background:#07121e;height:10px;border:1px solid #304258;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;transition:width .3s}.hp-player{background:linear-gradient(90deg,#4ba8b6,#6ddacb)}.hp-enemy{background:linear-gradient(90deg,#ba4a5f,#f48673)}.details{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #394c64;font-size:12px;color:#c2d1e0}.details strong{color:var(--gold)}
+.battle{padding:15px 13px 16px}.target{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px}.section-title{font-size:13px;font-weight:900;color:#e3edf7}.goal{background:#29435c;border:1px solid #5c829e;border-radius:9px;padding:5px 11px;font-weight:900;color:#eafaff;font-variant-numeric:tabular-nums}.clock{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}.clock-value{font-size:22px;color:var(--gold);font-weight:900;font-variant-numeric:tabular-nums}.clock-value.low{color:var(--red);animation:pulse .55s infinite alternate}.timer-track{height:7px;border-radius:30px;background:#091521;overflow:hidden;margin-bottom:14px}.timer-fill{height:100%;width:100%;border-radius:30px;background:linear-gradient(90deg,#f0ae53,#f9d68c)}.timer-fill.low{background:var(--red)}@keyframes pulse{to{opacity:.5}}
+.board-with-sums{display:grid;grid-template-columns:minmax(0,1fr) 66px;grid-template-areas:"board rows" "cols caption";column-gap:7px;row-gap:7px;width:min(100%,410px);margin:0 auto 4px;align-items:stretch}
+.board{grid-area:board;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.row-sums{grid-area:rows;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
+.column-sums{grid-area:cols;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum-caption{grid-area:caption;align-self:center;justify-self:center;color:var(--muted);font-size:10px;line-height:1.3;text-align:center}
+.sum-box{border:1px solid #526780;border-radius:10px;background:#132840;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:4px 2px;font-variant-numeric:tabular-nums}
+.sum-box .sum-label{color:#9fb6ce;font-size:9px;font-weight:750}
+.sum-box .sum-value{color:#f3f5fa;font-size:clamp(15px,4.5vw,21px);font-weight:900;line-height:1.15}
+.sum-box .sum-state{font-size:9px;color:#9fb6ce;line-height:1.25}
+.sum-box.hit{border-color:#80e4bc;background:#205043;box-shadow:0 0 12px #67e0b740}
+.sum-box.hit .sum-value,.sum-box.hit .sum-state{color:#a8ffdc}
+.sum-box.over{border-color:#c66a80;background:#4d2e3e}
+.sum-box.over .sum-value{color:#ffa3af}
+.diag-sums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:min(100%,410px);margin:6px auto 12px}
+.diag-sums .sum-box{min-height:49px;flex-direction:row;gap:8px}
+.diag-sums .sum-box .sum-label{font-size:11px}
+.diag-sums .sum-box .sum-state{font-size:10px}
+.slot{border:1.5px dashed #53657b;background:#101d2f;border-radius:12px;aspect-ratio:1.11;min-width:0;display:flex;align-items:stretch;justify-content:stretch;padding:3px;position:relative;transition:background .14s,border-color .14s}.slot.empty{color:#50647e;font-size:27px;align-items:center;justify-content:center}.slot.fixed{border:1.5px solid #547e91;background:#22374b;cursor:default}.slot.selectable{border:2px solid var(--gold);background:#4d3c2e}.slot:not(.fixed):active{transform:scale(.98)}.slot .card-icon{font-size:clamp(20px,7vw,28px)}.slot .card-num{font-size:clamp(22px,7vw,29px)}.slot .card-kind{font-size:9px}.slot .card{box-shadow:none}.slot.line-hit:not(.empty){border-color:#83e9ba;box-shadow:0 0 0 2px #83e9ba44,0 0 12px #6ddba750}
+.card{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;border-radius:9px;border:1px solid #7291ad;background:linear-gradient(160deg,#2b4861,#1b3047);box-shadow:inset 0 1px 1px #fff2;text-align:center;color:white}.card[data-type="sword"]{border-color:#bb8d76;background:linear-gradient(155deg,#593f3a,#342c38)}.card[data-type="shield"]{border-color:#7ca0c9;background:linear-gradient(155deg,#31547c,#25384d)}.card[data-type="magic"]{border-color:#ae88da;background:linear-gradient(155deg,#513967,#2b294d)}.card[data-type="bow"]{border-color:#87ac79;background:linear-gradient(155deg,#374f3d,#243b3e)}.card[data-type="heal"]{border-color:#a7c784;background:linear-gradient(155deg,#3c5d51,#284044)}.card-icon{font-size:25px;line-height:1.3}.card-num{font-size:26px;line-height:1.05;font-weight:950;text-shadow:0 1px 3px #0009}.card-kind{font-size:9px;letter-spacing:.02em;color:#d5e2ea;margin-top:3px}.fixed-label{position:absolute;top:5px;left:6px;color:#d0e8f2;font-weight:900;font-size:9px;letter-spacing:.03em;background:#122536ab;border-radius:4px;padding:1px 4px}.tile-selected{position:absolute;inset:-3px;border-radius:13px;border:3px solid #ffd477;pointer-events:none}
+.hand-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hand-desc{font-size:11px;color:#a9bcd1}.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-height:91px}.hand-card{min-width:0;padding:2px;border-radius:10px;border:2px solid transparent;background:transparent;aspect-ratio:.70}.hand-card .card-icon{font-size:clamp(16px,6vw,23px)}.hand-card .card-num{font-size:clamp(18px,6vw,24px)}.hand-card .card-kind{font-size:8px}.hand-card.selected{border-color:var(--gold);transform:translateY(-4px)}.hand-space{aspect-ratio:.70;border:1px dashed #3e546b;border-radius:10px;display:grid;place-items:center;color:#536981;font-size:20px}.tip{color:#9cacc0;font-size:11px;min-height:17px;margin:8px 0 10px;text-align:center}
+.combo{display:flex;justify-content:space-between;align-items:center;margin:8px 0 9px;background:#111f33;border:1px solid #34495e;padding:10px 12px;border-radius:12px}.combo strong{font-size:22px;color:#ffe0a1}.combo .right{text-align:right}.combo small{display:block;font-size:10px;color:#aac0d0}.linelist{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:14px}.line-chip{border:1px solid #3b536a;background:#122138;border-radius:7px;text-align:center;color:#9fb1c7;font-size:10px;padding:6px 2px}.line-chip.hit{background:#214f48;border-color:#74b997;color:#b5f6d8;font-weight:900}.line-chip.miss{color:#d0979b;border-color:#614957}
+.actions{display:flex;gap:9px}.actions .main-btn{flex:1}.outline-btn{border:1px solid #617b97;background:#243a53;color:#e2edf6;border-radius:12px;padding:12px 14px;font-weight:800}.outline-btn:active{transform:translateY(1px)}.footer{font-size:11px;color:#758ba3;text-align:center;margin-top:16px}
+.overlay{position:fixed;inset:0;z-index:10;background:#07101be7;display:flex;justify-content:center;align-items:center;padding:24px;backdrop-filter:blur(5px)}.overlay[hidden], [hidden]{display:none!important}.dialog{width:min(100%,390px);border:1px solid #5e748a;background:linear-gradient(#263a51,#152238);border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 20px 60px #0009}.result-icon{font-size:56px}.result-title{font-size:24px;font-weight:950;margin:8px 0 12px}.result-main{font-size:16px;margin:4px 0;font-weight:900;color:#eaf5fa}.result-info{font-size:13px;color:#bbcad8;line-height:1.9;margin-bottom:20px;white-space:pre-line}.result-flair{font-size:12px;color:var(--gold);font-weight:800;letter-spacing:.07em}.sr-only{position:absolute;left:-9999px}.red{color:var(--red)}.green{color:var(--green)}
+@media(max-width:370px){.wrap{padding:14px 11px 28px}.battle{padding:13px 10px 14px}.board{gap:5px}.row-sums,.column-sums{gap:5px}.board-with-sums{grid-template-columns:minmax(0,1fr) 51px;column-gap:5px;row-gap:5px}.slot .card-icon{font-size:19px}.slot .card-num{font-size:22px}.sum-box{padding:2px 1px}.sum-box .sum-value{font-size:17px}.sum-box .sum-label,.sum-box .sum-state{font-size:8px}.hand{gap:2px}.slot .card-kind{font-size:8px}.hand-card .card-kind{font-size:7px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* v0.3 compact phone layout + always visible battle action */
+body.in-game .top{display:none}
+body.in-game .wrap{padding:8px 10px 115px}
+body.in-game .stagebar{margin-bottom:6px;gap:4px}
+body.in-game .stagepill{padding:4px 1px;font-size:10px}
+body.in-game .hud{padding:8px 10px;margin-bottom:7px}
+body.in-game .hud .f-title{font-size:10px}
+body.in-game .hud .f-name{font-size:15px;margin:0 0 3px}
+body.in-game .hud .enemy-art{font-size:36px}
+body.in-game .hpbar{height:7px}
+body.in-game .details{margin-top:6px;padding-top:6px;font-size:10px}
+body.in-game .battle{padding:9px 8px 12px}
+body.in-game .target{margin-bottom:4px}
+body.in-game .target .section-title{font-size:12px}
+body.in-game .goal{padding:4px 7px;font-size:13px}
+body.in-game .clock{margin-bottom:2px}
+body.in-game .clock-value{font-size:19px}
+body.in-game .timer-track{margin-bottom:8px;height:5px}
+body.in-game .board-with-sums{grid-template-columns:minmax(0,1fr) 53px;gap:5px;width:min(100%,312px)}
+body.in-game .board,body.in-game .row-sums,body.in-game .column-sums{gap:5px}
+body.in-game .board .slot{aspect-ratio:1.13;border-radius:9px;padding:2px}
+body.in-game .board .card{border-radius:7px}
+body.in-game .board .card-icon{font-size:clamp(16px,6vw,23px)}
+body.in-game .board .card-num{font-size:clamp(18px,6vw,25px)}
+body.in-game .board .card-kind{font-size:8px;margin-top:0}
+body.in-game .sum-box{min-height:30px;padding:2px;border-radius:7px}
+body.in-game .sum-box .sum-label{font-size:8px}
+body.in-game .sum-box .sum-value{font-size:16px}
+body.in-game .sum-box .sum-state{font-size:8px}
+body.in-game .diag-sums{margin:4px auto 6px;width:min(100%,312px);gap:5px}
+body.in-game .diag-sums .sum-box{min-height:33px;padding:4px}
+body.in-game .hand-head{margin-bottom:3px}
+body.in-game .hand{min-height:0;gap:3px;margin-bottom:6px}
+body.in-game .hand-card{aspect-ratio:.89;padding:1px}
+body.in-game .hand-card .card-icon{font-size:17px}
+body.in-game .hand-card .card-num{font-size:19px}
+body.in-game .hand-card .card-kind{font-size:7px;margin-top:0}
+body.in-game .tip{margin:4px 0;font-size:10px;min-height:14px}
+body.in-game .combo{padding:6px 10px;margin:5px 0}
+body.in-game .combo strong{font-size:18px}
+body.in-game .linelist{margin-bottom:4px}
+body.in-game .line-chip{padding:4px 2px}
+body.in-game .footer{margin-top:8px}
+.battle-actions{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#0b1627f5;box-shadow:0 -8px 26px #07121ecc;border-top:1px solid #54677d;backdrop-filter:blur(8px)}
+.action-inner{width:min(100%,500px);margin:auto;display:flex;align-items:center;gap:12px}
+.attack-status{font-size:11px;line-height:1.5;max-width:100px;color:#e4c88f;flex-shrink:0;font-weight:850}
+.action-inner .main-btn{flex:1;padding:12px 8px}
+@media(max-width:359px){
+ body.in-game .wrap{padding-left:7px;padding-right:7px}
+ body.in-game .board-with-sums{grid-template-columns:minmax(0,1fr) 48px}
+ body.in-game .sum-box .sum-value{font-size:14px}
+ body.in-game .board .card-kind{display:none}
+ body.in-game .hand-card .card-kind{display:none}
+ body.in-game .sum-caption{font-size:8px}
+}
+/* v0.5: four distinct play modes and an easy-to-read target over the grid */
+.mode-title{text-align:left;margin:16px 0 8px;font-weight:900;font-size:14px;color:#eaf3ff}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.mode-btn{border:1px solid #526d89;background:#14263d;color:#e5eef7;border-radius:11px;padding:12px 8px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:3px;line-height:1.3}
+.mode-btn .mode-name{font-size:15px;font-weight:900}
+.mode-btn .mode-desc{font-size:11px;color:#bacbdd}
+.mode-btn[aria-pressed="true"]{border:2px solid #f6ce7a;background:#423729;box-shadow:0 0 0 2px #c99a4438}
+.mode-btn[aria-pressed="true"] .mode-name{color:#ffdf9c}
+.mode-pill{font-weight:900;color:#fff3d4;font-size:12px;border:1px solid #a4814b;border-radius:7px;background:#4c3c2b;padding:4px 8px;white-space:nowrap}
+.goal-spot{display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid #f2c56f;border-radius:13px;background:linear-gradient(120deg,#4d3b24,#29394b);box-shadow:0 0 0 2px #f8ce6a23,0 4px 14px #0003;margin:2px auto 10px;padding:8px 12px;width:min(100%,410px)}
+.goal-spot .goal-key{font-size:12px;color:#ffe6ae;font-weight:900;white-space:nowrap}
+.goal-spot .goal-number{font-size:30px;color:#fff7d8;font-weight:1000;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px #090e1899}
+.goal-spot .goal-explainer{font-size:9px;color:#dfe8ef;line-height:1.25;text-align:left}
+body.in-game .target{gap:8px;margin-bottom:6px}
+body.in-game .goal-spot{margin-top:3px;margin-bottom:8px}
+@media (max-width:359px){.goal-spot{gap:9px;padding:7px 6px}.goal-spot .goal-number{font-size:35px}.goal-spot .goal-explainer{font-size:9px}}
+
+/* Ver.0.8: compact music controls; keep battle grid and fixed attack button visible */
+.music-controls{display:flex;align-items:center;justify-content:center;gap:10px;min-height:37px}
+.music-controls .music-toggle{border:1px solid #7491a4;background:#233950;color:#e8f7ff;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:850;min-width:100px}
+.music-controls .music-toggle[aria-pressed="false"]{color:#a8b7c8;background:#172638;border-color:#465a6d}
+.music-controls .music-volume{width:90px;accent-color:#f6c775;cursor:pointer}
+.music-controls .music-caption{font-size:10px;color:#b9c8d7;white-space:nowrap}
+.intro .music-controls{margin:4px auto 14px;padding:7px;background:#112136;border:1px solid #344c65;border-radius:10px}
+.game-music{justify-content:flex-end;padding:0 3px 3px;gap:6px;min-height:28px}
+.game-music .music-toggle{padding:3px 8px;font-size:10px;min-width:80px}
+.game-music .music-volume{width:70px}
+.game-music .music-caption{font-size:9px}
+@media (max-width:359px){.game-music .music-volume{width:60px}.intro .music-controls{gap:6px}}
+
+/* Ver.0.9.3: attack requires an explicit press, even after all nine cells are filled */
+.hp-settings{padding:12px 12px 9px;margin:14px 0;background:#111f33;border:1px solid #40566e;border-radius:12px;text-align:left}
+.hp-settings-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hp-settings-header .mode-title{margin:0}
+.hp-reset{background:transparent;color:#f2ce87;border:1px solid #856b48;border-radius:7px;font-size:11px;padding:5px 8px;white-space:nowrap}
+.hp-settings-help{font-size:11px!important;line-height:1.4;color:#b9c9d8!important;margin:6px 0!important}
+.hp-input-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 5px}
+.hp-input-group{display:flex;flex-direction:column;align-items:stretch;gap:6px;border:1px solid #465b74;border-radius:9px;background:#1b2e44;padding:9px 6px;color:#f1f6ff;font-size:11px;font-weight:800;text-align:center;min-width:0}
+.hp-input-group small{font-size:10px;color:#aebed0;font-weight:500}
+.hp-input{font-size:20px;font-weight:900;width:100%;min-width:0;border:1px solid #809eb3;border-radius:7px;background:#0f1c2c;color:#fff0c8;text-align:center;padding:6px 1px;font-variant-numeric:tabular-nums}
+.hp-input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media (max-width:350px){.hp-input-grid{gap:5px}.hp-input-group{padding:8px 3px;font-size:10px}.hp-input{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><div class="eyebrow">MINI PUZZLE RPG · DEMO</div><h1>⚔ 魔方陣バトル</h1><p>数字を並べて、ラインをそろえて、敵を倒せ！</p></header>
+<section id="intro" class="panel intro">
+  <div class="intro-hero" aria-hidden="true">🃏 ⚔️ 🐉</div>
+  <h2>難易度を選んで冒険！</h2>
+  <p>3×3の盤面には最初から4枚のカード。<br>残り5枚を置いて、縦・横・斜めで<strong>同じ合計のライン</strong>を作ろう。</p>
+  <div class="summary">・<strong>2ライン一致：4ダメージ／3ライン：30ダメージ／4ライン：50ダメージ</strong><br>・プレイヤーHPは100、全3ステージ<br>・敵のHP：<strong id="hp-summary">20 → 30 → 50</strong>（自由に調整可能）<br>・敵の反撃：10 → 20 → 30<br>・<strong>攻撃ボタンを押さずに時間切れならミス！</strong>（無制限モードを除く）<br>・剣・盾・魔法の絵柄は飾り（笑）</div>
+  <div class="mode-title">🎮 遊び方を選ぶ</div>
+  <div class="mode-grid" role="group" aria-label="難易度を選択">
+    <button type="button" class="mode-btn" data-mode="easy" aria-pressed="false"><span class="mode-name">🌱 かんたん</span><span class="mode-desc">45秒 · そろえやすい</span></button>
+    <button type="button" class="mode-btn" data-mode="normal" aria-pressed="true"><span class="mode-name">⚔️ ふつう</span><span class="mode-desc">30秒 · 標準難易度</span></button>
+    <button type="button" class="mode-btn" data-mode="hard" aria-pressed="false"><span class="mode-name">🔥 むずかしい</span><span class="mode-desc">20秒 · 手強い盤面</span></button>
+    <button type="button" class="mode-btn" data-mode="free" aria-pressed="false"><span class="mode-name">🧠 時間無制限</span><span class="mode-desc">制限なし · じっくり考える</span></button>
+  </div>
+  <div class="hp-settings" aria-labelledby="hp-settings-title">
+    <div class="hp-settings-header"><div id="hp-settings-title" class="mode-title">❤️ モンスターHP調整</div><button type="button" id="hp-reset" class="hp-reset">初期値に戻す</button></div>
+    <p class="hp-settings-help">難易度とは別に設定できます。全員100ならチャレンジモード！4ラインを2回ずつ狙おう。</p>
+    <div class="hp-input-grid">
+      <label class="hp-input-group" for="hp-slime"><span>🫧 スライム</span><input id="hp-slime" class="hp-input" type="number" inputmode="numeric" min="10" max="100" step="10" value="20"><small>初期値 20</small></label>
+      <label class="hp-input-group" for="hp-goblin"><span>👺 ゴブリン</span><input id="hp-goblin" class="hp-input" type="number" inputmode="numeric" min="10" max="100" step="10" value="30"><small>初期値 30</small></label>
+      <label class="hp-input-group" for="hp-dragon"><span>🐉 ドラゴン</span><input id="hp-dragon" class="hp-input" type="number" inputmode="numeric" min="10" max="100" step="10" value="50"><small>初期値 50</small></label>
+    </div>
+    <p class="hp-settings-help">設定可能：10～100 HP（10刻み） · 反撃ダメージは変更なし</p>
+  </div>
+  <div class="music-controls" aria-label="BGM設定">
+    <button type="button" id="music-intro" class="music-toggle" aria-pressed="true">♫ BGM ON</button>
+    <label class="music-caption" for="music-volume-intro">音量</label><input id="music-volume-intro" class="music-volume" type="range" min="0" max="100" value="35" aria-label="BGM音量">
+  </div>
+  <button id="start" class="main-btn">このモードで冒険をはじめる</button>
+  <p class="small-note">BGMは冒険開始時から再生 · オフラインOK · セーブなし</p>
+</section>
+<section id="game" hidden>
+  <div id="stagebar" class="stagebar"></div>
+  <div class="music-controls game-music" aria-label="戦闘中のBGM設定"><button type="button" id="music-game" class="music-toggle" aria-pressed="true">♫ BGM ON</button><label class="music-caption" for="music-volume-game">音量</label><input id="music-volume-game" class="music-volume" type="range" min="0" max="100" value="35" aria-label="BGM音量"></div>
+  <div class="panel hud">
+    <div class="hud-row"><div class="fighter"><div class="f-title">ENEMY</div><div class="f-name" id="enemy-name">スライム</div><div class="hptext"><span>HP</span><span id="enemy-hp-text">20 / 20</span></div><div class="hpbar"><div class="fill hp-enemy" id="enemy-hp-bar" style="width:100%"></div></div></div><div class="enemy-art" id="enemy-art" aria-hidden="true">🫧</div></div>
+    <div class="details"><span>❤️ 冒険者HP <strong id="player-hp-text">100 / 100</strong></span><span>敵の反撃 <strong id="enemy-attack">10</strong></span><span>TURN <strong id="turn">1</strong></span></div>
+    <div class="hpbar" style="margin-top:8px;height:6px"><div class="fill hp-player" id="player-hp-bar" style="width:100%"></div></div>
+  </div>
+  <div class="panel battle">
+    <div class="target"><span class="section-title">同じ合計を<strong id="goal-need">3</strong>ライン以上そろえよう</span><span class="mode-pill" id="mode-pill">ふつう · 30秒</span></div>
+    <div class="clock"><span class="section-title" id="clock-label">⏳ のこり時間</span><span class="clock-value" id="time">30.0秒</span></div><div class="timer-track" id="timer-track"><div class="timer-fill" id="timer-bar"></div></div>
+    <div class="hand-head"><span class="section-title">手持ちのカード</span><span class="hand-desc">使うと手札から消える</span></div>
+    <div class="hand" id="hand" role="group" aria-label="手持ちカード5枚"></div>
+    <div class="goal-spot" role="status" aria-label="今回の目標"><span class="goal-key">🎯 同じ合計をそろえろ！</span><strong class="goal-number" id="goal">3本</strong><span class="goal-explainer">合計値は自由！<br>同じ数字のラインが攻撃になる</span></div>
+    <div class="board-with-sums">
+      <div class="board" id="board" role="group" aria-label="3かける3の数字カード盤面"></div>
+      <div class="row-sums" id="row-sums" aria-label="横3列の合計"></div>
+      <div class="column-sums" id="column-sums" aria-label="縦3列の合計"></div>
+      <div class="sum-caption">← 横合計<br>↑ 縦合計</div>
+    </div>
+    <div class="diag-sums" id="diag-sums" aria-label="斜め2方向の合計"></div>
+    <div id="tip" class="tip">カードを選んで空きマスをタップ</div>
+    <div class="combo"><div><small>最多一致ライン</small><strong id="combo-count">0 / 8</strong><small id="match-number">2本以上そろえよう</small></div><div class="right"><small>予想ダメージ</small><strong id="estimated">—</strong></div></div>
+    <div class="linelist" id="linelist" aria-label="ライン判定"></div>
+
+  </div>
+  <div class="footer">絵柄は効果なし。2ライン4、3ライン30、4ライン50ダメージ。<br>公開テスト版 Ver.0.9.3</div>
+  <div class="actions battle-actions"><div class="action-inner"><div class="attack-status" id="attack-status">準備中</div><button class="main-btn" id="attack" type="button" disabled>⚔️ 攻撃する！</button></div></div>
+</section>
+</main>
+<div class="overlay" id="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="result-flair" id="result-flair"></div><div class="result-icon" id="result-icon">⚔️</div><h2 class="result-title" id="result-title"></h2><div class="result-main" id="result-main"></div><div class="result-info" id="result-info"></div><button class="main-btn" id="next">次へ進む</button></div></div>
+<script>
+(()=>{'use strict';
+const LINE_INDICES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const LINE_LABELS=['横①','横②','横③','縦①','縦②','縦③','斜め\u2572','斜め\u2571'];
+const ENEMIES=[{name:'スライム',icon:'🫧',hp:20,attack:10,need:3},{name:'ゴブリン',icon:'👺',hp:30,attack:20,need:3},{name:'ドラゴン',icon:'🐉',hp:50,attack:30,need:4}];
+// Frequency of a random placement reaching the stage's one-turn knockout.
+const MODES={
+ easy:{name:'かんたん',seconds:45,ranges:[[.34,.75],[.26,.58],[.10,.29]]},
+ normal:{name:'ふつう',seconds:30,ranges:[[.15,.34],[.12,.26],[.035,.12]]},
+ hard:{name:'むずかしい',seconds:20,ranges:[[.045,.15],[.035,.12],[.008,.04]]},
+ free:{name:'時間無制限',seconds:null,ranges:[[.15,.34],[.12,.26],[.035,.12]]}
+};
+let selectedMode='normal';
+const HP_DEFAULTS=ENEMIES.map(e=>e.hp);
+const HP_IDS=['hp-slime','hp-goblin','hp-dragon'];
+function normalizedHp(raw, fallback){
+ const n=Number(raw);
+ if(!Number.isFinite(n)||raw.trim()==='')return fallback;
+ return Math.max(10,Math.min(100,Math.round(n/10)*10));
+}
+function hpSettings(commit=false){
+ const hp=HP_IDS.map((id,i)=>normalizedHp($(id).value,HP_DEFAULTS[i]));
+ if(commit)HP_IDS.forEach((id,i)=>$(id).value=String(hp[i]));
+ $('hp-summary').textContent=hp.join(' → ');
+ return hp;
+}
+
+const TYPES=[{key:'sword',icon:'⚔️',name:'攻撃'},{key:'shield',icon:'🛡️',name:'防御'},{key:'magic',icon:'🔮',name:'魔法'},{key:'bow',icon:'🏹',name:'射撃'},{key:'heal',icon:'🧪',name:'回復'}];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Original retro-style loop synthesised in-browser. Runs entirely offline.
+// Android/Chrome blocks autoplay: the AudioContext is only opened by real taps.
+const music=(()=>{
+ const AudioClass=window.AudioContext||window.webkitAudioContext;
+ let context=null,master=null,tick=null,nextBeat=0,beatIndex=0;
+ let enabled=true,level=.35,scene='menu',stage=0,unlocked=false;
+ const menuLead=[72,null,76,79,76,74,72,null,69,72,76,null,74,72,69,null];
+ const battleLeads=[
+  [76,79,81,null,79,76,74,76,72,74,76,79,81,null,79,76],
+  [74,77,81,79,77,74,72,null,74,77,79,81,84,81,79,null],
+  [76,79,83,81,79,76,74,72,76,79,84,83,81,79,76,null]
+ ];
+ const bassMenu=[48,48,45,45];
+ const bassBattles=[[40,43,45,43],[38,41,45,41],[40,43,36,38]];
+ function hz(m){return 440*Math.pow(2,(m-69)/12);}
+ function note(m,t,d,wave,amp){
+  if(m==null||!context||!master)return;
+  const o=context.createOscillator(),g=context.createGain();
+  o.type=wave;o.frequency.setValueAtTime(hz(m),t);
+  const sustain=Math.max(.045,d);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(.001,amp),t+.012);
+  g.gain.exponentialRampToValueAtTime(Math.max(.0001,amp*.34),t+Math.min(.11,sustain*.48));
+  g.gain.exponentialRampToValueAtTime(.0001,t+sustain);
+  o.connect(g);g.connect(master);
+  o.start(t);o.stop(t+sustain+.025);
+ }
+ function step(t){
+  const i=beatIndex%16;
+  const isMenu=scene==='menu',bpm=isMenu?104:([122,132,145][stage]||122);
+  const stepDuration=60/bpm/2;
+  const lead=(isMenu?menuLead:battleLeads[stage])[i];
+  if(lead!=null)note(lead,t,stepDuration*.85,'square',isMenu?.13:.16);
+  if(i%4===0){
+   const base=(isMenu?bassMenu:bassBattles[stage])[Math.floor(i/4)];
+   note(base,t,stepDuration*2.7,'triangle',.24);
+   // Short plucky low beat on beats 1 and 3.
+   note(36,t,.075,'sine',isMenu?.10:.14);
+  }
+  if(i%4===2){note(isMenu?60:([64,62,64][stage]),t,stepDuration*1.1,'triangle',.095);}
+  if(!isMenu&&i%4===2)note(49,t,.05,'sine',.045);
+  return stepDuration;
+ }
+ function fill(){
+  if(!context||context.state!=='running'||!enabled||!unlocked)return;
+  if(nextBeat<context.currentTime-.5)nextBeat=context.currentTime+.03;
+  let count=0;
+  while(nextBeat<context.currentTime+.24 && count++<8){
+   const d=step(nextBeat);nextBeat+=d;beatIndex++;
+  }
+ }
+ function sync(){
+  if(master&&context){master.gain.setTargetAtTime(enabled?level*.46:0,context.currentTime,.06);}
+  ['intro','game'].forEach(name=>{
+   const b=$('music-'+name),r=$('music-volume-'+name);
+   if(b){b.textContent=enabled?'♫ BGM ON':'♪ BGM OFF';b.setAttribute('aria-pressed',String(enabled));b.disabled=!AudioClass;b.title=AudioClass?'BGMを切り替える':'このブラウザでは音声を再生できません';}
+   if(r){r.value=String(Math.round(level*100));r.disabled=!AudioClass;}
+  });
+ }
+ async function unlock(){
+  if(!enabled||!AudioClass)return;
+  try{
+   if(!context){context=new AudioClass();master=context.createGain();master.gain.value=0;master.connect(context.destination);}
+   if(context.state!=='running')await context.resume();
+   unlocked=true;sync();
+   if(!tick){nextBeat=context.currentTime+.08;tick=setInterval(fill,75);}
+   fill();
+  }catch(e){console.warn('BGM could not start:',e);}
+ }
+ function setScene(kind,newStage=0){
+  scene=kind==='battle'?'battle':'menu';stage=Math.max(0,Math.min(2,newStage));
+  beatIndex=0;
+  if(context){nextBeat=context.currentTime+.27;}
+ }
+ function toggle(){enabled=!enabled;sync();if(enabled)unlock();}
+ function volume(v){level=Math.max(0,Math.min(1,Number(v)/100));sync();}
+ function suspend(){if(context&&context.state==='running')context.suspend().catch(()=>{});}
+ function resume(){if(unlocked&&enabled&&context)context.resume().then(()=>{nextBeat=context.currentTime+.07;}).catch(()=>{});}
+ return {unlock,setScene,toggle,volume,sync,suspend,resume,inspect:()=>({enabled,level,scene,stage,unlocked,supported:!!AudioClass})};
+})();
+
+function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+// A line matches only if all three cells are present. Different totals do not combine:
+// two 8s + two 9s is a two-line combo, NOT four lines.
+function evaluateLines(values){
+ const sums=LINE_INDICES.map(line=>line.every(i=>values[i]!=null)?line.reduce((a,i)=>a+values[i],0):null);
+ const frequencies=new Map();
+ for(const sum of sums)if(sum!==null)frequencies.set(sum,(frequencies.get(sum)||0)+1);
+ let chosen=null,count=0;
+ for(const [sum,n] of frequencies)if(n>count || (n===count && n>=2 && (chosen===null||sum<chosen))){chosen=sum;count=n;}
+ if(count<2){chosen=null;count=0;}
+ return {sums,chosen,count,matches:sums.map(sum=>chosen!==null && sum===chosen)};
+}
+// Legacy helper signature stays exposed for easy test calls; target is ignored.
+function lineResults(values){return evaluateLines(values).matches;}
+// Try every distinct placement (at most 120), so 'randomly tapping' has measurable odds.
+function placementStats(answer,_unusedTarget,fixed,need){
+ const free=[0,1,2,3,4,5,6,7,8].filter(i=>!fixed.includes(i));
+ const cards=free.map(i=>answer[i]).sort((a,b)=>a-b);
+ let count=0,winning=0,hasLine=0,maximum=0;
+ function visit(depth){
+  if(depth===cards.length){
+   count++;
+   const hit=evaluateLines(answer).count;
+   maximum=Math.max(maximum,hit);
+   if(hit>=need)winning++;
+   if(hit>=2)hasLine++;
+   return;
+  }
+  const used=new Set();
+  for(let i=depth;i<cards.length;i++){
+   if(used.has(cards[i]))continue;used.add(cards[i]);
+   [cards[depth],cards[i]]=[cards[i],cards[depth]];
+   answer[free[depth]]=cards[depth];visit(depth+1);
+   [cards[depth],cards[i]]=[cards[i],cards[depth]];
+  }
+ }
+ const original=free.map(i=>answer[i]);
+ visit(0);free.forEach((i,n)=>answer[i]=original[n]);
+ return {count,winning,hasLine,maximum,prob:winning/count};
+}
+function generatePuzzle(stage, mode='normal'){
+ const need=ENEMIES[stage].need;
+ const [minP,maxP]=MODES[mode].ranges[stage];
+ let closest=null,bestGap=Infinity;
+ for(let attempt=0;attempt<2600;attempt++){
+  const answer=Array.from({length:9},()=>1+Math.floor(Math.random()*5));
+  if(new Set(answer).size<4)continue;
+  // Always include at least one 4-line solution, even on the first two stages.
+  // Without this, a 3-line ceiling makes higher combos mathematically impossible.
+  if(evaluateLines(answer).count<Math.max(4,need))continue;
+  const fixed=shuffle([0,1,2,3,4,5,6,7,8]).slice(0,4);
+  const stats=placementStats(answer.slice(),null,fixed,need);
+  if(stats.maximum<4 || stats.winning<1 || stats.count<20 || stats.hasLine/stats.count<.45)continue;
+  const gap=Math.max(minP-stats.prob,0,stats.prob-maxP);
+  if(gap<bestGap){closest={answer,fixed,stats};bestGap=gap;}
+  if(gap===0)return {answer,fixed,stats};
+ }
+ // A four-line-or-better solution is mandatory, even when an exact difficulty range is rare.
+ if(closest)return closest;
+ // Verified fallback whose original arrangement has six equal-sum lines.
+ const answer=[1,4,4,4,3,2,4,2,3], fixed=[0,2,5,6];
+ return {answer,fixed,stats:placementStats(answer.slice(),null,fixed,need)};
+}
+function attackPower(_stage,hits){return [0,0,4,30,50,65,80,90,100][Math.min(8,hits)];}
+let S={phase:'intro',mode:'normal',stage:0,hp:100,enemyHP:10,enemyMaxHP:[20,30,50],turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0};
+let clockInterval=null;
+function stopClock(){if(clockInterval){clearInterval(clockInterval);clockInterval=null;}}
+function cardHTML(card){const type=TYPES.find(t=>t.key===card.type);return `<span class="card" data-type="${type.key}"><span class="card-icon" aria-hidden="true">${type.icon}</span><span class="card-num">${card.value}</span><span class="card-kind">${type.name}</span></span>`;}
+function values(){return S.board.map(c=>c?c.value:null);}
+function results(){return evaluateLines(values());}
+function countHits(){return results().count;}
+function totals(){const v=values();return LINE_INDICES.map(ln=>({sum:ln.reduce((n,i)=>n+(v[i]??0),0),filled:ln.every(i=>v[i]!=null),count:ln.filter(i=>v[i]!=null).length}));}
+function sumBox(total,label,matched,chosen){
+ const val=total.count===0?'—':String(total.sum)+(total.filled?'':'+');
+ const state=matched?'✓ 一致':total.filled?'確定':'途中';
+ return `<div class="sum-box ${matched?'hit':''}" aria-label="${label}: ${total.count===0?'未入力':total.sum}${total.filled?'':'（途中）'}、${state}"><span class="sum-label">${label}</span><span class="sum-value">${val}</span><span class="sum-state">${state}</span></div>`;
+}
+function complete(){return S.board.every(Boolean);}
+function available(){const used=new Set(S.board.filter(Boolean).map(x=>x.id));return S.pool.filter(c=>!used.has(c.id));}
+function chooseCard(id){if(S.phase!=='playing')return;S.selected=id;S.selectedSlot=null;renderPuzzle();}
+function slotClick(index){
+ if(S.phase!=='playing'||S.puzzle.fixed.includes(index))return;
+ const existing=S.board[index];
+ if(S.selected!==null){
+   if(S.selectedSlot!==null){
+     if(S.selectedSlot===index){S.board[index]=null;} // tap the same placed card again to return it to hand
+     else [S.board[index],S.board[S.selectedSlot]]=[S.board[S.selectedSlot],S.board[index]];
+   }else{
+     const incoming=S.pool.find(c=>c.id===S.selected);
+     if(incoming)S.board[index]=incoming; // replaced card returns automatically to hand
+   }
+   S.selected=null;S.selectedSlot=null;
+ }else if(existing){S.selected=existing.id;S.selectedSlot=index;}
+ renderPuzzle();
+}
+function prepareRound(){
+ music.setScene('battle',S.stage);stopClock();S.phase='ready';S.puzzle=generatePuzzle(S.stage,S.mode);
+ const fixedSet=new Set(S.puzzle.fixed);
+ const all=S.puzzle.answer.map((value,i)=>({id:`${S.stage}-${S.turn}-${i}`,value,type:pick(TYPES).key}));
+ S.board=all.map((c,i)=>fixedSet.has(i)?c:null);
+ S.pool=shuffle(all.filter((c,i)=>!fixedSet.has(i)));
+ S.selected=null;S.selectedSlot=null;
+ window.scrollTo(0,0);
+ renderAll();
+ const mode=MODES[S.mode];
+ $('clock-label').textContent=mode.seconds===null?'🧠 思考時間：無制限':'⏳ のこり時間';
+ $('timer-track').hidden=mode.seconds===null;
+ $('time').textContent=mode.seconds===null?'∞ 無制限':`${mode.seconds.toFixed(1)}秒`;
+ $('time').classList.remove('low');
+ $('timer-bar').style.width='100%';$('timer-bar').classList.remove('low');
+ const timeText=mode.seconds===null?'時間制限なし。納得したら「攻撃する！」を押そう！':`${mode.seconds}秒以内に5枚を配置し、「攻撃する！」を押そう！ 時間切れは配置完了でもミス。`;
+ const bigHit=attackPower(S.stage,4);
+ const buttonText=mode.seconds===null?'▶ 準備OK！ 自由に考える':'▶ 準備OK！ '+mode.seconds+'秒スタート';
+ showOverlay({flair:`STAGE ${S.stage+1} · TURN ${S.turn} · ${mode.name}`,icon:ENEMIES[S.stage].icon,title:'準備はいい？',main:`${ENEMIES[S.stage].name}との戦闘`,info:`同じ合計のラインを2本以上作ろう！\n2本：4ダメージ／3本：30／4本：${bigHit}\n敵HP：${S.enemyHP}（4ラインでは${bigHit}ダメージ）\n${timeText}`,button:buttonText});
+}
+function launchRound(){
+ if(S.phase!=='ready')return;
+ S.phase='playing';$('overlay').hidden=true;
+ window.scrollTo(0,0);
+ const seconds=MODES[S.mode].seconds;
+ S.deadline=seconds===null?0:Date.now()+seconds*1000;
+ if(seconds!==null){clockInterval=setInterval(updateClock,50);updateClock();}
+ renderPuzzle();
+}
+function renderAll(){
+ const e=ENEMIES[S.stage];
+ $('stagebar').innerHTML=ENEMIES.map((x,i)=>`<div class="stagepill ${i<S.stage?'passed':i===S.stage?'current':''}">${i<S.stage?'✓ ':''}STAGE ${i+1}</div>`).join('');
+ $('enemy-name').textContent=e.name;$('enemy-art').textContent=e.icon;
+ $('enemy-hp-text').textContent=`${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`;$('enemy-hp-bar').style.width=`${100*S.enemyHP/S.enemyMaxHP[S.stage]}%`;
+ $('player-hp-text').textContent=`${S.hp} / 100`;$('player-hp-bar').style.width=`${S.hp}%`;
+ $('enemy-attack').textContent=e.attack;$('turn').textContent=S.turn;
+ $('goal').textContent=e.need+'本'; $('goal-need').textContent=e.need;
+ $('mode-pill').textContent=MODES[S.mode].name+' · '+(MODES[S.mode].seconds===null?'制限なし':MODES[S.mode].seconds+'秒');
+ renderPuzzle();
+}
+function renderPuzzle(){
+ const fixed=new Set(S.puzzle.fixed);
+ const state=results();
+ const lineStates=state.matches;
+ const sums=totals();
+ const highlighted=new Set(LINE_INDICES.filter((ln,i)=>lineStates[i]).flat());
+ $('board').innerHTML=S.board.map((c,i)=>{
+  const selected=S.selectedSlot===i;
+  return `<button type="button" class="slot ${fixed.has(i)?'fixed':c?'placed':'empty'} ${selected?'selectable':''} ${highlighted.has(i)?'line-hit':''}" data-index="${i}" ${fixed.has(i)?'disabled':''} aria-label="${i+1}番のマス ${c?`数字${c.value}`:'空き'}${fixed.has(i)?' 固定':''}">${c?cardHTML(c):'＋'}${fixed.has(i)?'<span class="fixed-label">固定</span>':''}${selected?'<span class="tile-selected"></span>':''}</button>`;
+ }).join('');
+ $('board').querySelectorAll('button:not(:disabled)').forEach(b=>b.addEventListener('click',()=>slotClick(Number(b.dataset.index))));
+ const hand=available();
+ $('hand').innerHTML=S.pool.map(c=>{
+  const free=hand.some(x=>x.id===c.id);
+  return free?`<button type="button" class="hand-card ${S.selected===c.id&&S.selectedSlot===null?'selected':''}" data-id="${c.id}" aria-label="${c.value} の${TYPES.find(t=>t.key===c.type).name}カード">${cardHTML(c)}</button>`:'<div class="hand-space" aria-label="使用済み">·</div>';
+ }).join('');
+ $('hand').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>chooseCard(b.dataset.id)));
+ $('row-sums').innerHTML=sums.slice(0,3).map((s,i)=>sumBox(s,`横${i+1}`,lineStates[i],state.chosen)).join('');
+ $('column-sums').innerHTML=sums.slice(3,6).map((s,i)=>sumBox(s,`縦${i+1}`,lineStates[i+3],state.chosen)).join('');
+ $('diag-sums').innerHTML=[sumBox(sums[7],'斜め ↙',lineStates[7],state.chosen),sumBox(sums[6],'斜め ↘',lineStates[6],state.chosen)].join('');
+ const hits=state.count;
+ $('combo-count').textContent=`${hits} / 8`;
+ $('match-number').textContent=hits>=2?`合計 ${state.chosen} で一致`:'同じ合計を2本以上そろえよう';
+ $('estimated').textContent=complete()?`${attackPower(S.stage,hits)}`:'—';
+ $('linelist').innerHTML=[...lineStates.slice(0,6).map((v,i)=>[v,LINE_LABELS[i]]),[lineStates[7],'斜め ↙'],[lineStates[6],'斜め ↘']].map(([v,name])=>`<div class="line-chip ${v===true?'hit':''}">${v===true?'✓ ':''}${name}</div>`).join('');
+ $('attack').disabled=S.phase!=='playing'||!complete();
+ $('attack-status').textContent=S.phase==='ready'?'開始待ち':`配置 ${S.board.filter(Boolean).length}/9 · ${hits}ライン`;
+ $('tip').textContent=S.selectedSlot!==null?'移動先をタップ（同じマスでもう一度タップすると手札に戻る）':S.selected!==null?'数字を置きたいマスをタップ':complete()?'9マス完成！ 攻撃ボタンを押すまで攻撃しません':'カードを選んで空きマスをタップ';
+}
+function updateClock(){
+ if(S.phase!=='playing')return;
+ const duration=MODES[S.mode].seconds;
+ if(duration===null)return;
+ const ms=Math.max(0,S.deadline-Date.now());const sec=(ms/1000).toFixed(1);
+ $('time').textContent=`${sec}秒`;$('timer-bar').style.width=`${100*ms/(duration*1000)}%`;
+ const low=ms<=10000;$('time').classList.toggle('low',low);$('timer-bar').classList.toggle('low',low);
+ if(ms===0)endRound(true);
+}
+function showOverlay(data){
+ $('result-flair').textContent=data.flair;$('result-icon').textContent=data.icon;
+ $('result-title').textContent=data.title;$('result-main').textContent=data.main;
+ $('result-info').textContent=data.info;$('next').textContent=data.button;
+ $('overlay').hidden=false;
+}
+function endRound(timeout){
+ if(S.phase!=='playing')return;stopClock();
+ // The timer ending is a miss, never an implicit attack. Only the attack button can deal damage.
+ const e=ENEMIES[S.stage];const done=!timeout&&complete(),hits=done?countHits():0;
+ const dmg=attackPower(S.stage,hits);S.enemyHP=Math.max(0,S.enemyHP-dmg);
+ let attackReceived=0;
+ if(S.enemyHP>0){attackReceived=e.attack;S.hp=Math.max(0,S.hp-attackReceived);}
+ renderAll();
+ const attackText=timeout?'時間切れ！攻撃ボタンが押されなかったためミス（0ダメージ）':done?hits>=2?`合計${results().chosen}が${hits}ライン一致 → ${dmg}ダメージ！`:'同じ合計が2ライン未満 → 攻撃失敗（0ダメージ）！':'盤面が未完成 → 攻撃ミス（0ダメージ）';
+ const hpText=attackReceived?`敵の反撃：${attackReceived}ダメージ\n冒険者HP：${S.hp} / 100`:'敵の反撃なし！';
+ if(S.enemyHP===0&&S.stage===2){
+   S.phase='win';showOverlay({flair:'QUEST COMPLETE',icon:'🏆',title:'全ステージ突破！',main:attackText,info:`ドラゴンを倒した！\n残りHP：${S.hp} / 100\n攻撃成功！`,button:'難易度を選んで再挑戦'});
+ }else if(S.hp===0){
+   S.phase='lose';showOverlay({flair:'GAME OVER',icon:'💀',title:'冒険者は倒れた…',main:attackText,info:`${hpText}\n${e.name}のHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'難易度を選んで再挑戦'});
+ }else if(S.enemyHP===0){
+   S.phase='stageclear';showOverlay({flair:'STAGE CLEAR',icon:'✨',title:`${e.name}を撃破！`,main:attackText,info:`${hpText}\n残りHP：${S.hp} / 100\n次の敵が待ち構えている！`,button:'次のステージへ'});
+ }else{
+   S.phase='between';showOverlay({flair:'BATTLE RESULT',icon:done&&hits>=2?'⚔️':'💨',title:done&&hits>=2?'攻撃成功！':'攻撃ミス！',main:attackText,info:`${hpText}\n${e.name}の残りHP：${S.enemyHP} / ${S.enemyMaxHP[S.stage]}`,button:'次のターンへ'});
+ }
+}
+function next(){
+ if(S.phase==='ready'){launchRound();}
+ else if(S.phase==='stageclear'){S.stage++;S.enemyHP=S.enemyMaxHP[S.stage];S.turn=1;prepareRound();}
+ else if(S.phase==='between'){S.turn++;prepareRound();}
+ else if(S.phase==='win'||S.phase==='lose'){returnToModeSelect();}
+}
+function returnToModeSelect(){
+ stopClock();S.phase='intro';$('overlay').hidden=true;
+ $('game').hidden=true;$('intro').hidden=false;document.body.classList.remove('in-game');
+ $('start').textContent='この難易度で再挑戦する';
+ music.setScene('menu');window.scrollTo(0,0);
+}
+function begin(){music.unlock();const enemyMaxHP=hpSettings(true);S={phase:'ready',mode:selectedMode,stage:0,hp:100,enemyHP:enemyMaxHP[0],enemyMaxHP,turn:1,puzzle:null,board:Array(9).fill(null),pool:[],selected:null,selectedSlot:null,deadline:0};$('intro').hidden=true;$('game').hidden=false;document.body.classList.add('in-game');prepareRound();}
+function chooseMode(mode){if(!MODES[mode])return;selectedMode=mode;document.querySelectorAll('.mode-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));}
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.mode)));
+HP_IDS.forEach(id=>{
+ $(id).addEventListener('input',()=>hpSettings(false));
+ $(id).addEventListener('change',()=>hpSettings(true));
+});
+$('hp-reset').addEventListener('click',()=>{HP_IDS.forEach((id,i)=>$(id).value=HP_DEFAULTS[i]);hpSettings(true);});
+hpSettings(false);
+$('start').addEventListener('click',begin);
+ ['intro','game'].forEach(name=>{
+  $('music-'+name).addEventListener('click',()=>music.toggle());
+  $('music-volume-'+name).addEventListener('input',e=>music.volume(e.target.value));
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)music.suspend();else music.resume();});
+ music.sync();
+$('attack').addEventListener('click',()=>{
+ if(S.phase!=='playing')return;
+ if(MODES[S.mode].seconds!==null && Date.now()>=S.deadline){endRound(true);return;}
+ if(complete())endRound(false);
+});
+$('next').addEventListener('click',next);
+// Expose read-only generation/logic helpers for automated prototype checks.
+window.__battleCheck={generatePuzzle,placementStats,attackPower,lineResults,evaluateLines,LINES:LINE_INDICES,ENEMIES,MODES,music:music.inspect,returnToModeSelect,peek:()=>({phase:S.phase,mode:S.mode,stage:S.stage,hp:S.hp,enemyHP:S.enemyHP,enemyMaxHP:S.enemyMaxHP.slice(),turn:S.turn,puzzle:S.puzzle,board:values(),pool:S.pool.map(c=>c.value),time:$('time').textContent})};
+})();
+</script>
+</body>
+</html>
